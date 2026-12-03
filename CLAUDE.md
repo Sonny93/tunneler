@@ -50,6 +50,11 @@ CI (`.github/workflows/ci.yml`) runs the same commands on Linux and Windows (mac
 
 ## Conventions
 
+### No real environment data
+- This repo is public: no real IP address, username, hostname, home path or list of someone's tools in code, tests, fixtures, docs or commit messages. Use the RFC 5737 ranges, `example.com` and fictional names (`nova` host, `jules` user, `/home/me`).
+- Anonymize a user-provided script or config before turning it into a fixture.
+- Before a push or a visibility change, scan the history for private IPs, home paths and hostnames; a finding blocks (a leaked fixture once forced a history rewrite).
+
 ### Rust
 - Edition 2024, toolchain pinned in `rust-toolchain.toml`. Every crate sets `[lints] workspace = true`; lints live in the root `Cargo.toml` (clippy pedantic, `unsafe_code = "deny"`, no `unwrap`/`expect` outside tests).
 - Unit tests co-located (`#[cfg(test)]`), integration tests in each crate's `tests/`, using the in-process russh server from `crates/test-support` (never a system `sshd`). `test-support` must never depend on `engine` (a dev-dependency cycle duplicates the engine types); engine-trait fakes live in `crates/engine/tests/support/`.
