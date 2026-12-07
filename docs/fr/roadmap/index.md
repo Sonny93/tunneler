@@ -54,6 +54,7 @@ Ce que fait Tunneler aujourd'hui, ce qui vient ensuite, ce qu'il faut tester sur
 - Ouverture en une étape : `tunneler devslot <hôte> <instance>`, ou un lien `tunneler://devslot/<hôte>/<instance>` qui ouvre Tunneler et demande d'abord une confirmation, ouvre les tunnels vers les ports web de l'instance et ouvre le navigateur.
 
 ### Distribution
+- Installation depuis un clone sous Linux : `scripts/install.sh` construit le daemon et la fenêtre, les installe dans `~/.cargo/bin` et écrit l'entrée de menu.
 - Installeur Windows (par utilisateur ou pour la machine), paquet Debian, zip portable, tar.gz et une AppImage de l'interface.
 - Mode portable : tout reste à côté des exécutables. Le zip Windows est portable ; le tar.gz Linux ne l'est pas, sauf si vous créez le fichier `portable`. Le daemon copie les tunnels d'une copie portable précédente unique voisine de la sienne, et `tunneler status` affiche le fichier de configuration utilisé.
 - `tunneler purge` retire toutes les traces laissées sur la machine.

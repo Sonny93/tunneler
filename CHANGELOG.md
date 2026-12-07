@@ -7,6 +7,7 @@ All notable changes to Tunneler are written here for the people who use it. The 
 ### Added
 
 - Tunneler is now released under the MIT license.
+- `scripts/install.sh` installs the daemon and the window from a clone into `~/.cargo/bin` and writes the menu entry. It checks the system packages first and prints the `apt` or `pacman` command that is missing, builds everything before replacing anything, and restarts a running daemon.
 
 ## [0.7.0] - 2026-11-22
 

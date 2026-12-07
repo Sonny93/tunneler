@@ -54,6 +54,7 @@ What Tunneler does today, what comes next, what needs testing on real machines, 
 - One-step open: `tunneler devslot <host> <instance>`, or a `tunneler://devslot/<host>/<instance>` link that opens Tunneler and asks for confirmation first, tunnels the web ports of the instance and opens the browser.
 
 ### Distribution
+- Install from a clone on Linux: `scripts/install.sh` builds the daemon and the window, installs them in `~/.cargo/bin` and writes the menu entry.
 - Windows installer (per user or per machine), Debian package, portable zip, tar.gz, and an AppImage of the UI.
 - Portable mode: everything lives next to the executables. The Windows zip is portable; the Linux tar.gz is not, unless you create the `portable` file. The daemon copies the tunnels of a single earlier portable copy next to it, and `tunneler status` shows the configuration file in use.
 - `tunneler purge` removes every trace the program left on the machine.

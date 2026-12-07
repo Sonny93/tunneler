@@ -72,6 +72,23 @@ cargo clippy -p tunneler-ui --all-targets --locked -- -D warnings
 
 Sous Windows, le crate de l'interface a aussi besoin du daemon comme sidecar. Lancez `cargo build -p tunneler`, puis copiez `target/debug/tunneler.exe` vers `app/src-tauri/binaries/tunneler-x86_64-pc-windows-msvc.exe`. Ce dossier est ignoré par git, et la CI fait pareil.
 
+### Installer depuis les sources
+
+Sous Linux, pour suivre un clone du dépôt plutôt que les releases, lancez depuis le clone :
+
+```sh
+scripts/install.sh
+```
+
+Le script installe `tunneler` et `tunneler-ui` côte à côte dans `~/.cargo/bin` (le daemon cherche la fenêtre à côté de lui), puis lance `tunneler desktop-entry install`. L'entrée de menu contient des chemins absolus : le `PATH` de la session de bureau n'a pas d'importance. Mettre la branche à jour est à votre charge : le script reconstruit et réinstalle à chaque fois, et réutilise le dossier `target/` du clone pour qu'un second lancement ne recompile pas tout.
+
+- Il demande les outils `cargo`, `pnpm`, `node`, `pkg-config` et `cc` (utilisez le `node` et le `pnpm` fixés par `.mise.toml` : `mise exec -- scripts/install.sh` quand mise n'est pas actif, car une autre version de `pnpm` réécrit `app/pnpm-lock.yaml`), et les paquets système de Tauri listés plus haut. Il les vérifie d'abord et, s'il en manque, s'arrête avant tout build et affiche la commande `apt` ou `pacman` de votre distribution. Il n'appelle jamais `sudo`.
+- C'est tout ou rien : les deux programmes sont construits avant que quoi que ce soit soit remplacé, donc un build raté laisse le daemon et la fenêtre installés intacts. Une fenêtre et un daemon de versions différentes peuvent ne plus se comprendre quand le protocole change.
+- Un daemon en cours d'exécution est arrêté avec `tunneler quit --yes` juste avant le remplacement des fichiers, puis relancé avec la nouvelle version. Les tunnels actifs sont coupés et ne reviennent que si « Restore active tunnels on launch » est activé. Sans session graphique (mise à jour par SSH), le daemon n'est pas relancé et le script affiche la commande à lancer. Un daemon qui ne tournait pas n'est pas démarré.
+- Il n'utilise pas `pnpm tauri build`, qui réécrit `app/src-tauri/Cargo.toml` et échoue sans la clé de signature. Il lance `pnpm build`, puis `cargo install` avec `tauri/custom-protocol` : le clone reste propre.
+
+`scripts/install.test.sh` le teste avec de faux programmes `cargo`, `pnpm`, `pkg-config` et `tunneler` ; la CI le lance avec `shellcheck`.
+
 ### Pièges
 
 - `cargo build --release -p tunneler-ui` sans `tauri/custom-protocol` construit en `cfg(dev)` et charge `devUrl`, soit une fenêtre blanche sans `pnpm dev`. Construisez l'interface de production avec `pnpm tauri build`.

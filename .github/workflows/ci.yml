@@ -29,6 +29,14 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked --no-fail-fast
 
+  scripts:
+    name: scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck scripts/*.sh
+      - run: bash scripts/install.test.sh
+
   ssh-config-differential:
     name: ssh-config differential (OpenSSH 10.0 on Debian)
     runs-on: ubuntu-latest

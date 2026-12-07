@@ -48,6 +48,7 @@ Les paquets sont sur la [page des versions](https://github.com/Sonny93/tunneler/
   ```
 
   mise donne à chaque version son propre dossier : la commande `postinstall` réécrit donc l'entrée de menu à chaque installation ou mise à jour, vers le nouveau dossier. Le `|| true` est là parce qu'un `postinstall` qui échoue fait échouer toute l'installation par mise : sans lui, un dossier de données non inscriptible bloquerait la mise à jour.
+- **Depuis un clone**, pour suivre le dépôt plutôt que les releases : `scripts/install.sh` construit et installe le daemon et la fenêtre dans `~/.cargo/bin`. Voir [Installer depuis les sources](../contributing/development#installer-depuis-les-sources).
 - **AppImage**, `tunneler-ui-<version>-x86_64.AppImage`. Utilisez-la quand `libwebkit2gtk-4.1` ne peut pas être installé. Elle ne contient que la fenêtre : placez-la à côté de `tunneler` sous le nom `tunneler-ui`, ou donnez son chemin dans `TUNNELER_UI_BINARY`.
 
 Sous Linux, quelques éléments sont facultatifs et Tunneler fonctionne sans eux :

@@ -48,6 +48,7 @@ Packages are on the [releases page](https://github.com/Sonny93/tunneler/releases
   ```
 
   mise gives each version its own folder, so the `postinstall` command writes the menu entry again at every install or upgrade, pointing at the new folder. The `|| true` is there because a failing `postinstall` fails the whole mise install: without it, an unwritable data directory would block the upgrade.
+- **From a clone**, to follow the repository instead of the releases: `scripts/install.sh` builds and installs the daemon and the window in `~/.cargo/bin`. See [Install from source](../contributing/development#install-from-source).
 - **AppImage**, `tunneler-ui-<version>-x86_64.AppImage`. Use it when you cannot install `libwebkit2gtk-4.1`. It contains the window only: put it next to `tunneler` under the name `tunneler-ui`, or set `TUNNELER_UI_BINARY` to its path.
 
 On Linux, a few things are optional and Tunneler works without them:
