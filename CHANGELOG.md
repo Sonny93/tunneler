@@ -12,6 +12,11 @@ All notable changes to Tunneler are written here for the people who use it. The 
 - Tunneler is now released under the MIT license.
 - `scripts/install.sh` installs the daemon and the window from a clone into `~/.cargo/bin` and writes the menu entry. It checks the system packages first and prints the `apt` or `pacman` command that is missing, builds everything before replacing anything, and restarts a running daemon.
 
+### Changed
+
+- The theme button now says what it does ("Switch to dark theme") instead of naming the current theme, in its tooltip and to screen readers.
+- A new version of the component library draws the icons of buttons a bit larger, changes a few colour shades (hovered buttons and menu items, secondary text, borders of invalid fields) and shows the arrow of drop-down lists.
+
 ## [0.7.0] - 2026-11-22
 
 ### Added

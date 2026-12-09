@@ -361,11 +361,12 @@ describe('Import from devslot', () => {
 		await user.clear(field);
 		await user.type(field, '30050');
 		await user.click(getPort(/^PORT/));
-		await user.click(screen.getByRole('button', { name: 'Start 1 tunnel' }));
-
 		expect(field).toHaveAccessibleDescription(
 			/the app builds its links with port 20050/
 		);
+
+		await user.click(screen.getByRole('button', { name: 'Start 1 tunnel' }));
+
 		expect(gateway.startTemporaryTunnel).toHaveBeenCalledWith(
 			expect.objectContaining({ listenPort: 30_050, targetPort: 20_050 })
 		);

@@ -902,10 +902,10 @@ describe('TunnelFormDrawer when editing', () => {
 		});
 		const user = userEvent.setup();
 		const { gateway } = renderDrawer();
+		expect(screen.getByText('web-shop.localhost')).toBeInTheDocument();
 
 		await user.click(screen.getByRole('button', { name: 'Save' }));
 
-		expect(screen.getByText('web-shop.localhost')).toBeInTheDocument();
 		expect(gateway.updateTunnel).toHaveBeenCalledWith(
 			expect.objectContaining({
 				open: { path: '/admin', hostName: 'web-shop.localhost' },

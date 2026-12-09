@@ -978,10 +978,6 @@ msgstr "Customize {name}"
 msgid "Daemon unreachable: {reason}"
 msgstr "Daemon unreachable: {reason}"
 
-#: src/header/theme_aria_label.ts:8
-msgid "dark"
-msgstr "dark"
-
 #: src/settings/settings_field_specs.ts:54
 msgid "Default listen address (local)"
 msgstr "Default listen address (local)"
@@ -1391,7 +1387,7 @@ msgstr "Host to open"
 msgid "Hosts"
 msgstr "Hosts"
 
-#: src/settings/settings_trusted_hosts.tsx:48
+#: src/settings/settings_trusted_hosts.tsx:43
 msgid "Hosts that open links without asking"
 msgstr "Hosts that open links without asking"
 
@@ -1589,10 +1585,6 @@ msgstr "Launchers"
 msgid "Leave empty to use the default address ({defaultAddressText})"
 msgstr "Leave empty to use the default address ({defaultAddressText})"
 
-#: src/header/theme_aria_label.ts:7
-msgid "light"
-msgstr "light"
-
 #: src/import/describe_import_candidate.ts:33
 msgid "line {line}"
 msgstr "line {line}"
@@ -1782,7 +1774,7 @@ msgstr "No application detected."
 msgid "No events recorded"
 msgstr "No events recorded"
 
-#: src/settings/settings_trusted_hosts.tsx:52
+#: src/settings/settings_trusted_hosts.tsx:47
 msgid "No host is trusted: every devslot link asks first."
 msgstr "No host is trusted: every devslot link asks first."
 
@@ -2231,7 +2223,7 @@ msgstr "Remote display"
 msgid "Remote forward {route}"
 msgstr "Remote forward {route}"
 
-#: src/settings/settings_trusted_hosts.tsx:65
+#: src/settings/settings_trusted_hosts.tsx:60
 msgid "Remove {host}"
 msgstr "Remove {host}"
 
@@ -2714,9 +2706,17 @@ msgstr "Suggested application"
 msgid "Suggested ports"
 msgstr "Suggested ports"
 
-#: src/header/theme_aria_label.ts:6
-msgid "system"
-msgstr "system"
+#: src/header/switch_theme_label.ts:8
+msgid "Switch to dark theme"
+msgstr "Switch to dark theme"
+
+#: src/header/switch_theme_label.ts:7
+msgid "Switch to light theme"
+msgstr "Switch to light theme"
+
+#: src/header/switch_theme_label.ts:6
+msgid "Switch to system theme"
+msgstr "Switch to system theme"
 
 #: src/settings/settings_language_fieldset.tsx:22
 msgid "System"
@@ -3016,10 +3016,6 @@ msgstr "The update failed"
 #: src/settings/validate_settings_form.ts:19
 msgid "The value must be a whole number, zero or more."
 msgstr "The value must be a whole number, zero or more."
-
-#: src/header/theme_aria_label.ts:13
-msgid "Theme: {themeLabel}, change"
-msgstr "Theme: {themeLabel}, change"
 
 #: src/openers/applications_section.tsx:174
 msgid "They open a tunnel instead of the browser. Commands run without a shell, with the arguments as is."

@@ -763,7 +763,9 @@ describe('SettingsDialog', () => {
 
 		it('should drop the badge on the next submit once the error is fixed', async () => {
 			const user = userEvent.setup();
-			await submitInvalidKeepaliveMax(user);
+			const gateway = createFakeGateway();
+			gateway.updateSettings.mockReturnValue(new Promise(() => {}));
+			await submitInvalidKeepaliveMax(user, gateway);
 			const keepaliveMax = screen.getByRole('textbox', {
 				name: /^Unanswered keepalives/,
 			});

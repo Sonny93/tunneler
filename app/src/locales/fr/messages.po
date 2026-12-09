@@ -978,10 +978,6 @@ msgstr "Personnaliser {name}"
 msgid "Daemon unreachable: {reason}"
 msgstr "Daemon injoignable : {reason}"
 
-#: src/header/theme_aria_label.ts:8
-msgid "dark"
-msgstr "sombre"
-
 #: src/settings/settings_field_specs.ts:54
 msgid "Default listen address (local)"
 msgstr "Adresse d'écoute par défaut (local)"
@@ -1391,7 +1387,7 @@ msgstr "Hôte à ouvrir"
 msgid "Hosts"
 msgstr "Hosts"
 
-#: src/settings/settings_trusted_hosts.tsx:48
+#: src/settings/settings_trusted_hosts.tsx:43
 msgid "Hosts that open links without asking"
 msgstr "Hôtes dont les liens s'ouvrent sans demander"
 
@@ -1589,10 +1585,6 @@ msgstr "Lanceurs"
 msgid "Leave empty to use the default address ({defaultAddressText})"
 msgstr "Laisser vide pour utiliser l'adresse par défaut ({defaultAddressText})"
 
-#: src/header/theme_aria_label.ts:7
-msgid "light"
-msgstr "clair"
-
 #: src/import/describe_import_candidate.ts:33
 msgid "line {line}"
 msgstr "ligne {line}"
@@ -1782,7 +1774,7 @@ msgstr "Aucune application détectée."
 msgid "No events recorded"
 msgstr "Aucun événement enregistré"
 
-#: src/settings/settings_trusted_hosts.tsx:52
+#: src/settings/settings_trusted_hosts.tsx:47
 msgid "No host is trusted: every devslot link asks first."
 msgstr "Aucun hôte de confiance : chaque lien devslot demande d'abord."
 
@@ -2231,7 +2223,7 @@ msgstr "Display distant"
 msgid "Remote forward {route}"
 msgstr "Redirection distante {route}"
 
-#: src/settings/settings_trusted_hosts.tsx:65
+#: src/settings/settings_trusted_hosts.tsx:60
 msgid "Remove {host}"
 msgstr "Retirer {host}"
 
@@ -2714,9 +2706,17 @@ msgstr "Application suggérée"
 msgid "Suggested ports"
 msgstr "Ports suggérés"
 
-#: src/header/theme_aria_label.ts:6
-msgid "system"
-msgstr "système"
+#: src/header/switch_theme_label.ts:8
+msgid "Switch to dark theme"
+msgstr "Passer au thème sombre"
+
+#: src/header/switch_theme_label.ts:7
+msgid "Switch to light theme"
+msgstr "Passer au thème clair"
+
+#: src/header/switch_theme_label.ts:6
+msgid "Switch to system theme"
+msgstr "Passer au thème système"
 
 #: src/settings/settings_language_fieldset.tsx:22
 msgid "System"
@@ -3016,10 +3016,6 @@ msgstr "La mise à jour a échoué"
 #: src/settings/validate_settings_form.ts:19
 msgid "The value must be a whole number, zero or more."
 msgstr "La valeur doit être un entier positif ou nul."
-
-#: src/header/theme_aria_label.ts:13
-msgid "Theme: {themeLabel}, change"
-msgstr "Thème : {themeLabel}, changer"
 
 #: src/openers/applications_section.tsx:174
 msgid "They open a tunnel instead of the browser. Commands run without a shell, with the arguments as is."

@@ -18,7 +18,7 @@ describe('AppUIProvider', () => {
 		renderThemeToggle();
 
 		expect(
-			screen.getByRole('button', { name: /^Theme: .+, change$/ })
+			screen.getByRole('button', { name: /^Switch to \w+ theme$/ })
 		).toBeInTheDocument();
 	});
 
@@ -28,7 +28,7 @@ describe('AppUIProvider', () => {
 		renderThemeToggle();
 
 		expect(
-			screen.getByRole('button', { name: /^Thème : .+, changer$/ })
+			screen.getByRole('button', { name: /^Passer au thème \S+$/ })
 		).toBeInTheDocument();
 	});
 

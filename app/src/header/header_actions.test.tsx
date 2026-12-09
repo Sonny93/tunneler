@@ -133,14 +133,16 @@ describe('HeaderActions', () => {
 		);
 	});
 
-	it('should show the current theme in the tooltip of the theme toggle', async () => {
+	it('should show the next theme in the tooltip of the theme toggle', async () => {
 		const user = userEvent.setup();
 		renderActions();
 
-		await user.hover(screen.getByRole('button', { name: /^Theme: / }));
+		await user.hover(
+			screen.getByRole('button', { name: /^Switch to \w+ theme$/ })
+		);
 
 		expect(await screen.findByRole('tooltip')).toHaveTextContent(
-			/^Theme: .+, change$/
+			/^Switch to \w+ theme$/
 		);
 	});
 
@@ -164,11 +166,11 @@ describe('HeaderActions', () => {
 		expect(useUiStore.getState().isHelpOpen).toBe(true);
 	});
 
-	it('should name the theme toggle after the current theme', () => {
+	it('should name the theme toggle after the theme it switches to', () => {
 		renderActions();
 
 		expect(
-			screen.getByRole('button', { name: /^Theme: .+, change$/ })
+			screen.getByRole('button', { name: /^Switch to \w+ theme$/ })
 		).toBeInTheDocument();
 	});
 

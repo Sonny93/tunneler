@@ -1,6 +1,7 @@
 import '@minimalstuff/ui/style.css';
 import 'virtual:uno.css';
 
+import { startThemeSync } from '@minimalstuff/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -9,6 +10,8 @@ import { DaemonGatewayProvider } from '#/daemon/daemon_gateway_provider';
 import { createTauriGateway } from '#/daemon/tauri_gateway';
 import { LocaleProvider } from '#/i18n/locale_provider';
 import { AppUIProvider } from '#/shared/app_ui_provider';
+
+startThemeSync();
 
 const gateway = createTauriGateway();
 

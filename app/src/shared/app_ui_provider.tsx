@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react/macro';
 import { UIProvider, type UILabels } from '@minimalstuff/ui';
 import type { ReactNode } from 'react';
 
-import { getThemeAriaLabel } from '#/header/theme_aria_label';
+import { getSwitchThemeLabel } from '#/header/switch_theme_label';
 
 function buildLabels(i18n: I18n): UILabels {
 	return {
@@ -25,7 +25,7 @@ function buildLabels(i18n: I18n): UILabels {
 			i18n._(
 				msg`${plural(remainingCount, { one: '# character left', other: '# characters left' })}`
 			),
-		currentTheme: (theme) => getThemeAriaLabel(theme, i18n),
+		switchTheme: (nextTheme) => getSwitchThemeLabel(nextTheme, i18n),
 		overflowCount: (hiddenCount) => `+${hiddenCount}`,
 		selectedCount: (selectedCount) =>
 			i18n._(
