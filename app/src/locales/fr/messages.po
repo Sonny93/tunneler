@@ -75,7 +75,7 @@ msgstr "{count, plural, one {# connexion ouverte sera coupée.} other {# connexi
 msgid "{count, plural, one {# running tunnel or X11 session will be stopped.} other {# running tunnels or X11 sessions will be stopped.}}"
 msgstr "{count, plural, one {# tunnel ou session X11 en cours sera arrêté.} other {# tunnels ou sessions X11 en cours seront arrêtés.}}"
 
-#: src/devslot_link/describe_devslot_up.ts:64
+#: src/devslot_link/describe_devslot_up.ts:75
 msgid "{count, plural, one {# stale tunnel needs your review in the import panel (From devslot).} other {# stale tunnels need your review in the import panel (From devslot).}}"
 msgstr "{count, plural, one {# tunnel obsolète demande votre avis dans le panneau d'import (Depuis devslot).} other {# tunnels obsolètes demandent votre avis dans le panneau d'import (Depuis devslot).}}"
 
@@ -115,7 +115,7 @@ msgstr "{count, plural, one {Démarrer # tunnel} other {Démarrer # tunnels}}"
 msgid "{count, plural, one {Starting # tunnel…} other {Starting # tunnels…}}"
 msgstr "{count, plural, one {Démarrage de # tunnel…} other {Démarrage de # tunnels…}}"
 
-#: src/devslot_link/describe_devslot_up.ts:37
+#: src/devslot_link/describe_devslot_up.ts:41
 msgid "{existingCount, plural, one {# tunnel already running} other {# tunnels already running}}"
 msgstr "{existingCount, plural, one {# tunnel déjà actif} other {# tunnels déjà actifs}}"
 
@@ -142,7 +142,7 @@ msgstr "{host} : forward non pris en charge (socket Unix ou SOCKS distant) : "
 msgid "{importedText}, {failedCount} failed:"
 msgstr "{importedText}, {failedCount} en échec :"
 
-#: src/devslot_link/describe_devslot_up.ts:146
+#: src/devslot_link/describe_devslot_up.ts:157
 msgid "{instance} on {host}:"
 msgstr "{instance} sur {host} :"
 
@@ -222,7 +222,7 @@ msgstr "{selectedCount, plural, =0 {Aperçu mis à jour, sélection réinitialis
 msgid "{selectedCount, plural, one {# selected} other {# selected}}"
 msgstr "{selectedCount, plural, one {# sélectionné} other {# sélectionnés}}"
 
-#: src/devslot_link/describe_devslot_up.ts:27
+#: src/devslot_link/describe_devslot_up.ts:31
 msgid "{startedCount, plural, one {# tunnel started} other {# tunnels started}}"
 msgstr "{startedCount, plural, one {# tunnel démarré} other {# tunnels démarrés}}"
 
@@ -318,7 +318,7 @@ msgstr "0 pour désactiver"
 msgid "127.0.0.1, or [::1] when the tunnel listens on IPv6"
 msgstr "127.0.0.1, ou [::1] quand le tunnel écoute en IPv6"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:45
+#: src/devslot_link/devslot_link_confirm_content.tsx:47
 msgid "A link asks Tunneler to open the instance <0>{instance}</0> on the host <1>{host}</1>."
 msgstr "Un lien demande à Tunneler d'ouvrir l'instance <0>{instance}</0> sur l'hôte <1>{host}</1>."
 
@@ -456,7 +456,7 @@ msgstr "Résultat de l'analyse"
 msgid "Analyze"
 msgstr "Analyser"
 
-#: src/devslot_link/describe_devslot_up.ts:131
+#: src/devslot_link/describe_devslot_up.ts:142
 msgid "Another instance lists the same application port: the browser may show that one."
 msgstr "Une autre instance liste le même port d'application : le navigateur peut afficher celle-là."
 
@@ -529,7 +529,7 @@ msgstr "Navigateur"
 msgid "Can be added, not selected by default"
 msgstr "Peut être ajouté, non sélectionné par défaut"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:115
+#: src/devslot_link/devslot_link_confirm_content.tsx:117
 #: src/openers/opener_form.tsx:183
 #: src/prompts/credential_prompt_content.tsx:95
 #: src/settings/settings_dialog_form.tsx:47
@@ -572,7 +572,7 @@ msgstr "Vérifiez cette empreinte auprès de l'administrateur du serveur avant d
 msgid "Checkbox, switch and menu of the row"
 msgstr "Case, interrupteur et menu de la ligne"
 
-#: src/import/import_action_button.tsx:36
+#: src/import/import_action_button.tsx:35
 msgid "Checking for conflicts…"
 msgstr "Recherche de conflits…"
 
@@ -625,7 +625,7 @@ msgstr "Effacer la sélection"
 msgid "click"
 msgstr "clic"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:104
+#: src/devslot_link/devslot_link_confirm_content.tsx:106
 #: src/devslot_link/devslot_link_problem_content.tsx:28
 #: src/shared/app_ui_provider.tsx:11
 msgid "Close"
@@ -806,11 +806,11 @@ msgstr "Mise à jour impossible"
 msgid "Couldn't launch {name} on {host}"
 msgstr "Lancement de {name} sur {host} impossible"
 
-#: src/devslot_link/use_open_devslot_instance.ts:83
+#: src/devslot_link/use_open_devslot_instance.ts:106
 msgid "Couldn't open {instance} on {host}: {description}"
 msgstr "Impossible d'ouvrir {instance} sur {host} : {description}"
 
-#: src/devslot_link/use_open_devslot_instance.ts:75
+#: src/devslot_link/use_open_devslot_instance.ts:98
 msgid "Couldn't open {instance} on {host}."
 msgstr "Impossible d'ouvrir {instance} sur {host}."
 
@@ -1767,7 +1767,7 @@ msgstr "Aucune entrée Host de ssh_config ne nomme exactement {host}"
 msgid "No ssh_config Host entry names it exactly."
 msgstr "Aucune entrée Host de ssh_config ne le nomme exactement."
 
-#: src/devslot_link/describe_devslot_up.ts:44
+#: src/devslot_link/describe_devslot_up.ts:48
 msgid "No tunnel was started."
 msgstr "Aucun tunnel n'a été démarré."
 
@@ -1783,7 +1783,7 @@ msgstr "Aucun tunnel configuré."
 msgid "No update is available"
 msgstr "Aucune mise à jour disponible"
 
-#: src/devslot_link/describe_devslot_up.ts:59
+#: src/devslot_link/describe_devslot_up.ts:70
 msgid "No web address was found to open."
 msgstr "Aucune adresse web à ouvrir n'a été trouvée."
 
@@ -1854,7 +1854,7 @@ msgstr "Activé : les tunnels sont enregistrés et étiquetés devslot. Désacti
 msgid "One argument per line, passed as is: no shell interprets quotes or spaces. {hostPlaceholder} is the address the tunnel listens on (localhost or its IP), {portPlaceholder} is the local port of the tunnel (not the target port), {urlPlaceholder} is the full address, as opened in the browser."
 msgstr "Un argument par ligne, transmis tel quel : aucun shell n’interprète les guillemets ni les espaces. {hostPlaceholder} est l’adresse d’écoute du tunnel (localhost ou son IP), {portPlaceholder} est le port local du tunnel (pas le port de la cible), {urlPlaceholder} est l’adresse complète, telle qu’ouverte dans le navigateur."
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:58
+#: src/devslot_link/devslot_link_confirm_content.tsx:60
 msgid "Only continue if you trust where this link comes from."
 msgstr "Ne continuez que si vous faites confiance à la source de ce lien."
 
@@ -1870,7 +1870,7 @@ msgstr "Uniquement ces hôtes (facultatif)"
 msgid "Only these tags (optional)"
 msgstr "Uniquement ces tags (facultatif)"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:122
+#: src/devslot_link/devslot_link_confirm_content.tsx:124
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -1933,11 +1933,11 @@ msgstr "Ouvrir avec {name}"
 msgid "Open with…"
 msgstr "Ouvrir avec…"
 
-#: src/devslot_link/describe_devslot_up.ts:162
+#: src/devslot_link/describe_devslot_up.ts:177
 msgid "Opened {instance} on {host}"
 msgstr "{instance} ouvert sur {host}"
 
-#: src/devslot_link/describe_devslot_up.ts:54
+#: src/devslot_link/describe_devslot_up.ts:65
 msgid "Opened {opened} in the browser."
 msgstr "{opened} ouvert dans le navigateur."
 
@@ -1956,8 +1956,8 @@ msgstr "Ouvrir avec {opener} n'est pas disponible ici, ce réglage a été retir
 msgid "Opening"
 msgstr "Ouverture"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:93
-#: src/devslot_link/use_open_devslot_instance.ts:91
+#: src/devslot_link/devslot_link_confirm_content.tsx:95
+#: src/devslot_link/use_open_devslot_instance.ts:114
 msgid "Opening {instance} on {host}…"
 msgstr "Ouverture de {instance} sur {host}…"
 
@@ -2031,19 +2031,19 @@ msgstr "port {listenPort} du serveur {host} vers {target}"
 msgid "Port {port} is already in use on this computer: choose another local port."
 msgstr "Le port {port} est déjà utilisé sur cet ordinateur : choisissez un autre port local."
 
-#: src/devslot_link/describe_devslot_up.ts:77
+#: src/devslot_link/describe_devslot_up.ts:88
 msgid "Port {remotePort} could not be started: {message}"
 msgstr "Le port {remotePort} n'a pas pu être démarré : {message}"
 
-#: src/devslot_link/describe_devslot_up.ts:92
+#: src/devslot_link/describe_devslot_up.ts:103
 msgid "Port {remotePort} was skipped: a stale tunnel for it needs your review in the import panel (From devslot)."
 msgstr "Le port {remotePort} a été ignoré : un tunnel obsolète le concernant demande votre avis dans le panneau d'import (Depuis devslot)."
 
-#: src/devslot_link/describe_devslot_up.ts:96
+#: src/devslot_link/describe_devslot_up.ts:107
 msgid "Port {remotePort} was skipped: a tunnel you configured already forwards it. Start that tunnel yourself."
 msgstr "Le port {remotePort} a été ignoré : un tunnel que vous avez configuré le redirige déjà. Démarrez ce tunnel vous-même."
 
-#: src/devslot_link/describe_devslot_up.ts:88
+#: src/devslot_link/describe_devslot_up.ts:99
 msgid "Port {remotePort} was skipped: no free port was found on this computer."
 msgstr "Le port {remotePort} a été ignoré : aucun port libre n'a été trouvé sur cet ordinateur."
 
@@ -2071,7 +2071,7 @@ msgstr "port occupé par {owner}"
 msgid "port in use by an unknown process"
 msgstr "port occupé par un processus inconnu"
 
-#: src/devslot_link/describe_devslot_up.ts:115
+#: src/devslot_link/describe_devslot_up.ts:126
 msgid "Ports below 1024 are left to the import panel (From devslot): {ports}."
 msgstr "Les ports inférieurs à 1024 sont laissés au panneau d'import (Depuis devslot) : {ports}."
 
@@ -2485,7 +2485,7 @@ msgstr "proxy SOCKS sur le port {listenPort} via {host}"
 msgid "SOCKS proxy on this computer"
 msgstr "Proxy SOCKS sur ce poste"
 
-#: src/devslot_link/use_open_devslot_instance.ts:60
+#: src/devslot_link/use_open_devslot_instance.ts:83
 msgid "Some ports are not up:"
 msgstr "Certains ports ne sont pas actifs :"
 
@@ -2757,7 +2757,7 @@ msgstr "L'adresse est obligatoire."
 msgid "The application listed for the target port, else the browser"
 msgstr "L'application prévue pour le port cible, sinon le navigateur"
 
-#: src/devslot_link/describe_devslot_up.ts:57
+#: src/devslot_link/describe_devslot_up.ts:68
 msgid "The browser could not be opened: {openError}"
 msgstr "Le navigateur n'a pas pu être ouvert : {openError}"
 
@@ -2892,6 +2892,10 @@ msgstr "Le projet de {instance} n'a pas d'étiquette utilisable : ses tunnels n'
 #: src/x11/use_x11_anchor_actions.ts:21
 msgid "The server {host} will have full access to your local display (it can capture the keyboard and the screen). Only enable X11 for a trusted host."
 msgstr "Le serveur {host} aura un accès complet à votre affichage local (capture du clavier et de l'écran possible). N'activez X11 que pour un hôte de confiance."
+
+#: src/devslot_link/describe_devslot_up.ts:54
+msgid "The server of the instance {instance} is not running. Run \"ds up\" in its folder."
+msgstr "Le serveur de l'instance {instance} ne tourne pas. Lance \"ds up\" dans son dossier."
 
 #: src/tunnels/failure_reason_label.ts:27
 msgid "The server refuses to listen on {address}"
@@ -3058,7 +3062,7 @@ msgstr "Tunneler peut démarrer VcXsrv ou Xming s'il est installé (Windows)."
 msgid "Tunneler keeps running when you close this window. To reopen it, run “tunneler” again. On GNOME, install the “AppIndicator and KStatusNotifierItem Support” extension to show the icon."
 msgstr "Tunneler continue de tourner quand vous fermez cette fenêtre. Pour la rouvrir, relancez « tunneler ». Sous GNOME, installez l’extension « AppIndicator and KStatusNotifierItem Support » pour afficher l’icône."
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:51
+#: src/devslot_link/devslot_link_confirm_content.tsx:53
 msgid "Tunneler will connect to the host over SSH, run <0>ds ls --json</0>, start tunnels for the web ports of the instance (temporary, unless your devslot setting saves them) and open the application in your browser."
 msgstr "Tunneler va se connecter à l'hôte en SSH, exécuter <0>ds ls --json</0>, démarrer des tunnels pour les ports web de l'instance (temporaires, sauf si votre réglage devslot les enregistre) et ouvrir l'application dans votre navigateur."
 

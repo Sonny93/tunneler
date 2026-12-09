@@ -235,6 +235,61 @@ describe('DevslotLinkHost', () => {
 		expect(getShownToasts()).toEqual([]);
 	});
 
+	it('should keep the dialog open with the server message when the server does not answer', async () => {
+		const user = userEvent.setup();
+		const gateway = createFakeGateway();
+		gateway.devslotUp.mockResolvedValue(
+			buildDevslotUpResult({ opened: undefined, appNotAnswering: true })
+		);
+		renderHost(gateway);
+		offer(VALID_LINK);
+
+		await user.click(await screen.findByRole('button', { name: /^Open/ }));
+
+		const alert = await findFilledLiveRegion('alert');
+		expect(alert).toHaveTextContent(
+			'The server of the instance web-shop-098a is not running. Run "ds up" in its folder.'
+		);
+		expect(alert).not.toHaveTextContent('No web address');
+		expect(alert.querySelector('ul')).toBeNull();
+		expect(document.activeElement).toHaveTextContent('Close');
+		expect(getShownToasts()).toEqual([]);
+		expect(await axe(screen.getByRole('alertdialog'))).toHaveNoViolations();
+	});
+
+	it('should toast a warning when the server does not answer and the dialog was closed', async () => {
+		const user = userEvent.setup();
+		let resolveCall: (
+			value: ReturnType<typeof buildDevslotUpResult>
+		) => void = () => undefined;
+		const gateway = createFakeGateway();
+		gateway.devslotUp.mockReturnValue(
+			new Promise((resolve) => (resolveCall = resolve))
+		);
+		renderHost(gateway);
+		offer(VALID_LINK);
+		await user.click(await screen.findByRole('button', { name: /^Open/ }));
+		await user.keyboard('{Escape}');
+		await waitFor(() =>
+			expect(useUiStore.getState().devslotLinkRequest).toBeNull()
+		);
+
+		act(() =>
+			resolveCall(
+				buildDevslotUpResult({ opened: undefined, appNotAnswering: true })
+			)
+		);
+
+		await waitFor(() =>
+			expect(getShownToasts()).toEqual([
+				expect.objectContaining({
+					tone: 'warning',
+					message: expect.stringContaining('is not running'),
+				}),
+			])
+		);
+	});
+
 	it('should explain an invalid link with only a Close button', async () => {
 		renderHost();
 

@@ -132,7 +132,8 @@ fn devslot_error(error: ClientError, host: &str, instance: &str) -> CliError {
 }
 
 /// The failure to report once the result is shown: a port that failed or was
-/// skipped, else a browser that did not open.
+/// skipped, else a server that does not answer, else a browser that did not
+/// open.
 fn find_outcome_error(result: &DevslotUpResultDto) -> Option<CliError> {
     let blocked = result
         .skipped
@@ -149,6 +150,11 @@ fn find_outcome_error(result: &DevslotUpResultDto) -> Option<CliError> {
             instance: result.instance.clone(),
             count: problems,
             total,
+        });
+    }
+    if result.app_not_answering {
+        return Some(CliError::DevslotAppNotAnswering {
+            instance: result.instance.clone(),
         });
     }
     result
@@ -197,6 +203,7 @@ mod tests {
             needs_review: 0,
             app_url: None,
             app_port_shared: false,
+            app_not_answering: false,
             opened: Some("http://web-shop-098a.localhost:20050/".to_owned()),
             open_error: None,
         }
@@ -294,6 +301,44 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    #[test]
+    fn should_exit_with_7_when_the_server_of_the_instance_does_not_answer() {
+        let result = DevslotUpResultDto {
+            opened: None,
+            app_not_answering: true,
+            ..healthy_result()
+        };
+
+        assert_eq!(exit_code_of(&result), exit_code::TARGET_UNREACHABLE);
+    }
+
+    #[test]
+    fn should_exit_with_4_rather_than_7_when_a_port_failed_and_the_server_does_not_answer() {
+        let result = DevslotUpResultDto {
+            failed: vec![DevslotFailedPortDto {
+                remote_port: 20052,
+                message: "boom".to_owned(),
+            }],
+            opened: None,
+            app_not_answering: true,
+            ..healthy_result()
+        };
+
+        assert_eq!(exit_code_of(&result), exit_code::TARGETS_FAILED);
+    }
+
+    #[test]
+    fn should_exit_with_7_rather_than_8_when_the_server_does_not_answer_and_opening_failed() {
+        let result = DevslotUpResultDto {
+            opened: None,
+            open_error: Some("no browser".to_owned()),
+            app_not_answering: true,
+            ..healthy_result()
+        };
+
+        assert_eq!(exit_code_of(&result), exit_code::TARGET_UNREACHABLE);
     }
 
     #[test]

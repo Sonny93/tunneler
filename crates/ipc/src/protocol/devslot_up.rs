@@ -102,6 +102,10 @@ pub struct DevslotUpResultDto {
     /// Whether the port of the application is listed by several instances: the
     /// browser may then reach another one.
     pub app_port_shared: bool,
+    /// Whether the test of the application port found nothing listening on
+    /// the host: the browser was not opened.
+    #[serde(default)]
+    pub app_not_answering: bool,
     /// The address that was opened in the browser.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opened: Option<String>,

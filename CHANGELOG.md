@@ -6,6 +6,7 @@ All notable changes to Tunneler are written here for the people who use it. The 
 
 ### Added
 
+- `tunneler devslot` and the `tunneler://devslot/...` link no longer open the browser on an error page when the server of the instance is not running: Tunneler tests the application port once (2 seconds at most) and, when nothing listens, says "Run `ds up` in its folder" instead. The command exits with 7 (and `--json` has `appNotAnswering: true`). The tunnels stay up. Nothing is tested with `--no-open`.
 - Tunneler is now released under the MIT license.
 - `scripts/install.sh` installs the daemon and the window from a clone into `~/.cargo/bin` and writes the menu entry. It checks the system packages first and prints the `apt` or `pacman` command that is missing, builds everything before replacing anything, and restarts a running daemon.
 

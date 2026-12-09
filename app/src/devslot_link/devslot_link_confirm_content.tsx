@@ -24,11 +24,13 @@ function Failure({ phase }: Readonly<{ phase: FailedPhase }>) {
 		<div role="alert" className="flex flex-col gap-2">
 			{phase.summary !== null && <p className="m-0">{phase.summary}</p>}
 			<p className="m-0">{phase.leadIn}</p>
-			<ul className="m-0 flex list-disc flex-col gap-1 pl-5">
-				{phase.problems.map((problem) => (
-					<li key={problem}>{problem}</li>
-				))}
-			</ul>
+			{phase.problems.length > 0 && (
+				<ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+					{phase.problems.map((problem) => (
+						<li key={problem}>{problem}</li>
+					))}
+				</ul>
+			)}
 		</div>
 	);
 }

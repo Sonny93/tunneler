@@ -16,7 +16,8 @@ pub const CONFIRMATION_REQUIRED: u8 = 5;
 /// The command timed out waiting for the daemon, the tunnels or a command on
 /// the host (`devslot`).
 pub const TIMED_OUT: u8 = 6;
-/// `check`: the target of the tunnel does not answer.
+/// `check`: the target of the tunnel does not answer. `devslot`: the server of
+/// the instance does not answer, so the browser was not opened.
 pub const TARGET_UNREACHABLE: u8 = 7;
 /// `open`, `devslot`: the tunnel did not become ready or the browser could not
 /// be launched.
@@ -37,7 +38,7 @@ pub fn describe_exit_codes() -> String {
             "confirmation required but not possible: not a terminal, pass --yes (quit, purge, import)",
         ),
         (TIMED_OUT, "timed out waiting, or the command on the host timed out (devslot)"),
-        (TARGET_UNREACHABLE, "the target of the tunnel does not answer (check)"),
+        (TARGET_UNREACHABLE, "the target of the tunnel does not answer (check), or the server of the instance does not answer and the browser was not opened (devslot)"),
         (UNKNOWN_OPENER, "the application asked for with --with is not available (open)"),
         (OPEN_FAILED, "the tunnel did not become ready or the browser could not be launched (open, devslot)"),
     ]

@@ -8,10 +8,14 @@ import type {
 } from '#/daemon/protocol';
 import { describeRemovedStale } from '#/import/devslot/devslot_texts';
 
-/** What `devslot.up` did: `summary` is what worked, `problems` the ports that did not come up. */
+/**
+ * What `devslot.up` did: `summary` is what worked, `problems` the ports that did not come up,
+ * `blocker` why the browser was held back (the server of the instance does not answer), if it was.
+ */
 export type DevslotUpReport = {
 	summary: string;
 	problems: readonly string[];
+	blocker: string | null;
 };
 
 function describeTunnels(
@@ -45,11 +49,18 @@ function describeTunnels(
 	return `${parts.join(', ')}.`;
 }
 
+function describeNotAnswering(instance: string, i18n: I18n): string {
+	return i18n._(
+		msg`The server of the instance ${instance} is not running. Run "ds up" in its folder.`
+	);
+}
+
 function describeOpening(
 	result: Readonly<DevslotUpResultDto>,
 	i18n: I18n
-): string {
+): string | null {
 	const { opened, openError } = result;
+	if (result.appNotAnswering) return null;
 	if (opened !== undefined) {
 		return i18n._(msg`Opened ${opened} in the browser.`);
 	}
@@ -135,7 +146,7 @@ function describeSideEffects(
 	return sentences;
 }
 
-/** Describes the outcome of `devslot.up`; `problems` is empty when every port is up. */
+/** Describes the outcome of `devslot.up`; `problems` and `blocker` are empty when all went well. */
 export function describeDevslotUp(
 	result: Readonly<DevslotUpResultDto>,
 	i18n: I18n
@@ -147,7 +158,10 @@ export function describeDevslotUp(
 		describeTunnels(result, i18n),
 		describeOpening(result, i18n),
 		...sideEffects,
-	];
+	].filter((sentence): sentence is string => sentence !== null);
+	const blocker = result.appNotAnswering
+		? describeNotAnswering(instance, i18n)
+		: null;
 	const problems = [
 		...result.failed.map((failure) => describeFailedPort(failure, i18n)),
 		...result.skipped
@@ -159,7 +173,11 @@ export function describeDevslotUp(
 		result.opened !== undefined &&
 		sideEffects.length === 0;
 	if (isPlainSuccess) {
-		return { summary: i18n._(msg`Opened ${instance} on ${host}`), problems };
+		return {
+			summary: i18n._(msg`Opened ${instance} on ${host}`),
+			problems,
+			blocker,
+		};
 	}
-	return { summary: sentences.join(' '), problems };
+	return { summary: sentences.join(' '), problems, blocker };
 }

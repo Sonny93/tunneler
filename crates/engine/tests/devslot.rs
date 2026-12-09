@@ -6,15 +6,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use engine::{
-    DevslotError, DevslotOrigin, DevslotPortStatus, DevslotResyncTunnel, DevslotStaleAction,
-    DevslotStaleReason, Engine, EngineDependencies, EngineOptions, NewTunnel, OpenOptions,
-    PresetPlatform, Store, SystemClock, TunnelId, TunnelKind,
+    DevslotAppCheck, DevslotError, DevslotOrigin, DevslotPortStatus, DevslotResyncTunnel,
+    DevslotStaleAction, DevslotStaleReason, Engine, EngineDependencies, EngineOptions, NewTunnel,
+    OpenOptions, PresetPlatform, Store, SystemClock, TunnelId, TunnelKind,
 };
 use russh::keys::Algorithm;
 use support::{
-    CommandEnding, FakePortScanner, FakeProgramLocator, FakeX11Environment, FakeX11Servers,
-    MemoryStateStore, ScriptedCommand, TestServer, TestUser, Workspace, free_port, generate_key,
-    write_private_key,
+    CommandEnding, EchoServer, FakePortScanner, FakeProgramLocator, FakeX11Environment,
+    FakeX11Servers, MemoryStateStore, ScriptedCommand, TestServer, TestUser, Workspace, free_port,
+    generate_key, write_private_key,
 };
 use tokio::sync::Semaphore;
 
@@ -1567,4 +1567,47 @@ async fn should_list_two_hosts_in_parallel() {
         ),
         ("links-a".to_owned(), "links-b".to_owned())
     );
+}
+
+async fn check_app_behind_tunnel(remote_port: u16) -> DevslotAppCheck {
+    let harness = start(None, "").await;
+    let listen_port = free_port().await;
+    let tunnel_id = harness
+        .engine
+        .create_tunnel(tunnel_to(support::ALIAS, listen_port, remote_port, &[]))
+        .await
+        .unwrap();
+    harness
+        .engine
+        .start_tunnel_and_wait(tunnel_id)
+        .await
+        .unwrap();
+    harness.engine.check_devslot_app(tunnel_id).await
+}
+
+#[tokio::test]
+async fn should_report_the_application_answering_when_the_host_accepts_the_connection() {
+    let echo = EchoServer::start().await;
+
+    let check = check_app_behind_tunnel(echo.port).await;
+
+    assert_eq!(check, DevslotAppCheck::Answering);
+}
+
+#[tokio::test]
+async fn should_report_the_application_not_answering_when_nothing_listens_on_the_host() {
+    let closed_port = free_port().await;
+
+    let check = check_app_behind_tunnel(closed_port).await;
+
+    assert_eq!(check, DevslotAppCheck::NotAnswering);
+}
+
+#[tokio::test]
+async fn should_report_the_check_inconclusive_when_the_tunnel_is_not_active() {
+    let harness = start(None, "").await;
+
+    let check = harness.engine.check_devslot_app(TunnelId::generate()).await;
+
+    assert_eq!(check, DevslotAppCheck::Inconclusive);
 }

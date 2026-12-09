@@ -67,6 +67,7 @@ export function buildDevslotUpResult(
 		needsReview: 0,
 		appUrl: 'http://web-shop.localhost:20050',
 		appPortShared: false,
+		appNotAnswering: false,
 		opened: 'http://web-shop.localhost:20050',
 		...overrides,
 	};

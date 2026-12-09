@@ -50,8 +50,31 @@ export function useOpenDevslotInstance({
 	const isDialogOpen = () =>
 		useUiStore.getState().devslotLinkRequest?.id === requestId;
 
+	const reportBlocker = ({
+		summary,
+		problems,
+		blocker,
+	}: Readonly<{
+		summary: string;
+		problems: readonly string[];
+		blocker: string;
+	}>) => {
+		if (isDialogOpen()) {
+			setPhase({ kind: 'failed', leadIn: blocker, summary, problems });
+			return;
+		}
+		pushToast({
+			tone: 'warning',
+			message: [blocker, ...problems].join(' '),
+		});
+	};
+
 	const reportResult = (result: Readonly<DevslotUpResultDto>) => {
-		const { summary, problems } = describeDevslotUp(result, i18n);
+		const { summary, problems, blocker } = describeDevslotUp(result, i18n);
+		if (blocker !== null) {
+			reportBlocker({ summary, problems, blocker });
+			return;
+		}
 		if (problems.length === 0) {
 			pushToast({ tone: 'success', message: summary });
 			useUiStore.getState().closeDevslotLink(requestId);

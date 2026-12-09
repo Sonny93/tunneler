@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use engine::{
-    BROWSER_OPENER_ID, DevslotUp, Engine, EngineError, HostConfigError, HostConfigResolver,
-    MAX_STANDBY_VOLUME, MIN_STANDBY_VOLUME, OpenPlan, StoreError, TunnelId, X11Error,
-    preview_script, preview_ssh_config,
+    BROWSER_OPENER_ID, DevslotAppCheck, DevslotUp, Engine, EngineError, HostConfigError,
+    HostConfigResolver, MAX_STANDBY_VOLUME, MIN_STANDBY_VOLUME, OpenPlan, StoreError, TunnelId,
+    X11Error, preview_script, preview_ssh_config,
 };
 use ipc::protocol::{
     AdoptResult, CheckTargetResult, DaemonPathsResult, DeleteTagResult, DevslotLinkDto,
@@ -293,6 +293,9 @@ impl DaemonHandler {
         let Some(tunnel_id) = up.app_tunnel.filter(|_| is_requested) else {
             return OpenOutcome::NotAttempted;
         };
+        if self.engine.check_devslot_app(tunnel_id).await == DevslotAppCheck::NotAnswering {
+            return OpenOutcome::AppNotAnswering;
+        }
         match self.open_in_browser(tunnel_id).await {
             Ok(address) => OpenOutcome::Opened(address),
             Err(error) => OpenOutcome::Failed(error.message),
@@ -1467,6 +1470,81 @@ mod tests {
                 opened_urls[0].contains(&format!("{DEVSLOT_INSTANCE}.localhost:{web_port}"))
             ),
             (vec![web_port], Some(opened_urls[0].clone()), None, 1, true)
+        );
+    }
+
+    async fn hold_local_port_in_the_store(fixture: &Fixture, port: u16) {
+        fixture
+            .engine
+            .create_tunnel(engine::NewTunnel {
+                host: test_support::ALIAS.to_owned(),
+                kind: engine::TunnelKind::Local,
+                listen_port: port,
+                listen_address: Some("127.0.0.1".to_owned()),
+                target_host: None,
+                target_port: Some(port + 1),
+                tags: Vec::new(),
+                open: engine::OpenOptions::default(),
+                standby: None,
+            })
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn should_not_open_the_browser_when_nothing_listens_on_the_application_port() {
+        let web_port = free_port().await;
+        let fixture =
+            devslot_fixture(&devslot_listing(web_port), RecordingLauncher::succeeding()).await;
+        hold_local_port_in_the_store(&fixture, web_port).await;
+
+        let result = devslot_up_result(&fixture, DEVSLOT_INSTANCE, true).await;
+
+        assert_eq!(
+            (
+                result.started.len(),
+                result.app_not_answering,
+                result.opened,
+                result.open_error,
+                fixture.program_launcher.opened_urls()
+            ),
+            (1, true, None, None, Vec::<String>::new())
+        );
+    }
+
+    #[tokio::test]
+    async fn should_open_the_browser_when_the_application_port_answers() {
+        let echo = EchoServer::start().await;
+        let fixture =
+            devslot_fixture(&devslot_listing(echo.port), RecordingLauncher::succeeding()).await;
+
+        let result = devslot_up_result(&fixture, DEVSLOT_INSTANCE, true).await;
+
+        assert_eq!(
+            (
+                result.app_not_answering,
+                result.opened.is_some(),
+                fixture.program_launcher.opened_urls().len()
+            ),
+            (false, true, 1)
+        );
+    }
+
+    #[tokio::test]
+    async fn should_not_test_the_application_port_when_opening_is_not_asked() {
+        let web_port = free_port().await;
+        let fixture =
+            devslot_fixture(&devslot_listing(web_port), RecordingLauncher::succeeding()).await;
+        hold_local_port_in_the_store(&fixture, web_port).await;
+
+        let result = devslot_up_result(&fixture, DEVSLOT_INSTANCE, false).await;
+
+        assert_eq!(
+            (
+                result.app_not_answering,
+                fixture.program_launcher.opened_urls()
+            ),
+            (false, Vec::<String>::new())
         );
     }
 

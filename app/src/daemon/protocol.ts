@@ -410,6 +410,8 @@ export type DevslotUpResultDto = {
 	appUrl?: string;
 	/** Whether the application port is listed by several instances: the browser may reach another one. */
 	appPortShared: boolean;
+	/** Whether nothing listens on the application port of the host: the browser was not opened. */
+	appNotAnswering: boolean;
 	/** The address the daemon built and opened in the browser. */
 	opened?: string;
 	/** Why nothing was opened, when opening was asked and failed. */

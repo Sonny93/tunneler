@@ -35,8 +35,8 @@ pub(crate) use sanitize::{
     MAX_PATH_BYTES, MAX_TEXT_BYTES, contains_forbidden_character, sanitize_stderr, sanitize_text,
 };
 pub use up_outcome::{
-    DevslotFailedPort, DevslotRemovedRoute, DevslotSkipReason, DevslotSkippedPort, DevslotUp,
-    DevslotUpPort,
+    DevslotAppCheck, DevslotFailedPort, DevslotRemovedRoute, DevslotSkipReason, DevslotSkippedPort,
+    DevslotUp, DevslotUpPort,
 };
 pub(crate) use up_plan::{
     DevslotUpPlan, PlannedTunnel, UpPlanInput, UpTunnelKind, plan_devslot_up,

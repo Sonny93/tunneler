@@ -11,6 +11,7 @@ describe('describeDevslotUp', () => {
 		expect(report).toEqual({
 			summary: 'Opened web-shop-098a on vega',
 			problems: [],
+			blocker: null,
 		});
 	});
 
@@ -23,6 +24,22 @@ describe('describeDevslotUp', () => {
 		expect(report.summary).toContain(
 			'The browser could not be opened: no browser'
 		);
+	});
+
+	it('should name the stopped server as the blocker and not claim a missing address', () => {
+		const report = describeDevslotUp(
+			buildDevslotUpResult({ opened: undefined, appNotAnswering: true }),
+			i18n
+		);
+
+		expect(report.blocker).toBe(
+			'The server of the instance web-shop-098a is not running. Run "ds up" in its folder.'
+		);
+		expect(report.summary).not.toContain('No web address');
+	});
+
+	it('should have no blocker when the server answers', () => {
+		expect(describeDevslotUp(buildDevslotUpResult(), i18n).blocker).toBeNull();
 	});
 
 	it('should report failed and blocked ports as problems', () => {

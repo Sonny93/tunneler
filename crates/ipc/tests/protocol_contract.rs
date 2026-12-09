@@ -278,6 +278,7 @@ fn devslot_up_result() -> DevslotUpResultDto {
         needs_review: 2,
         app_url: Some("http://web-shop-098a.localhost:20050".to_owned()),
         app_port_shared: true,
+        app_not_answering: false,
         opened: Some("http://web-shop-098a.localhost:30050/".to_owned()),
         open_error: None,
     }
@@ -2267,6 +2268,7 @@ fn should_serialize_a_devslot_up_result_as_documented() {
             "needsReview": 2,
             "appUrl": "http://web-shop-098a.localhost:20050",
             "appPortShared": true,
+            "appNotAnswering": false,
             "opened": "http://web-shop-098a.localhost:30050/"
         })
     );

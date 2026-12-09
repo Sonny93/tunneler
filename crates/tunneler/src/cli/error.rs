@@ -149,6 +149,13 @@ pub enum CliError {
         /// What the daemon reported: the available ids included.
         message: String,
     },
+    /// Nothing listens on the application port of the instance: the browser
+    /// was not opened.
+    #[error("the server of instance {instance} is not running")]
+    DevslotAppNotAnswering {
+        /// The instance that was asked for.
+        instance: String,
+    },
     /// The host lists no instance with this name.
     #[error("host {host} does not list the instance \"{instance}\"")]
     DevslotInstanceNotFound {
@@ -272,7 +279,9 @@ impl CliError {
                 MenuEntryError::Unsupported | MenuEntryError::PackageManaged { .. },
             ) => exit_code::USAGE,
             Self::TargetsFailed { .. } | Self::PortsNotTunneled { .. } => exit_code::TARGETS_FAILED,
-            Self::TargetUnreachable { .. } => exit_code::TARGET_UNREACHABLE,
+            Self::TargetUnreachable { .. } | Self::DevslotAppNotAnswering { .. } => {
+                exit_code::TARGET_UNREACHABLE
+            }
             Self::OpenFailed { .. } => exit_code::OPEN_FAILED,
             Self::UnknownOpener { .. } => exit_code::UNKNOWN_OPENER,
             Self::ConfirmationRequired { .. }
@@ -373,6 +382,9 @@ impl CliError {
                     .to_owned(),
             ),
             Self::UiUnavailable { .. } => Some(UI_UNAVAILABLE_HINT.to_owned()),
+            Self::DevslotAppNotAnswering { .. } => {
+                Some("run `ds up` in its folder, then run this command again".to_owned())
+            }
             Self::DevslotInstanceNotFound { .. } => Some(
                 "the instance is the name that `ds ls` prints on the host, such as web-shop-098a"
                     .to_owned(),
@@ -539,6 +551,17 @@ mod tests {
             CliError::TargetUnreachable {
                 label: "3333".to_owned(),
                 error: "refused".to_owned()
+            }
+            .exit_code(),
+            exit_code::TARGET_UNREACHABLE
+        );
+    }
+
+    #[test]
+    fn should_exit_with_7_when_the_server_of_the_instance_is_not_running() {
+        assert_eq!(
+            CliError::DevslotAppNotAnswering {
+                instance: "web-shop-098a".to_owned()
             }
             .exit_code(),
             exit_code::TARGET_UNREACHABLE

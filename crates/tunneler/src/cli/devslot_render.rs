@@ -150,6 +150,9 @@ fn describe_opening(result: &DevslotUpResultDto, is_open_requested: bool) -> Opt
     if let Some(message) = &result.open_error {
         return Some(format!("Cannot open the browser: {message}"));
     }
+    if result.app_not_answering {
+        return Some("Browser not opened: nothing answers on the application port".to_owned());
+    }
     is_open_requested.then(|| "Nothing opened: no application port is up".to_owned())
 }
 
@@ -211,6 +214,7 @@ mod tests {
             needs_review: 0,
             app_url: None,
             app_port_shared: false,
+            app_not_answering: false,
             opened: None,
             open_error: None,
         }
@@ -392,6 +396,19 @@ mod tests {
         assert!(
             render_devslot_up(&result, false, UNICODE)
                 .ends_with("2 stale tunnel(s) need your decision: open the Tunneler window and review them in the import panel (From devslot)")
+        );
+    }
+
+    #[test]
+    fn should_say_the_browser_was_not_opened_when_the_server_does_not_answer() {
+        let result = DevslotUpResultDto {
+            app_not_answering: true,
+            ..result_with_started(None)
+        };
+
+        assert!(
+            render_devslot_up(&result, true, UNICODE)
+                .ends_with("Browser not opened: nothing answers on the application port")
         );
     }
 

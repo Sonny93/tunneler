@@ -83,3 +83,15 @@ pub struct DevslotUp {
     /// the browser may then reach another one.
     pub is_app_port_shared: bool,
 }
+
+/// Whether the application of an instance answers on its host.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DevslotAppCheck {
+    /// The host accepted a connection on the port of the application.
+    Answering,
+    /// The host refused the connection: nothing listens on the port.
+    NotAnswering,
+    /// The test could not tell: the delay ran out, the session failed or the
+    /// tunnel is not active.
+    Inconclusive,
+}

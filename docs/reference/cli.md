@@ -153,9 +153,9 @@ Both arguments are 1 to 64 characters (`HOST`) or 1 to 255 (`INSTANCE`) of lette
 | `--no-open` | Start the tunnels and leave the browser alone. |
 | `--json` | Print the result as one line of JSON. |
 
-Only web ports are tunneled, and not those below 1024 (skipped by design, not a failure). The text output gives one line per port (started, already set up, skipped with the reason, failed with the message), the stale routes it removed first, then the address opened. With `--json`, the line is an object with the keys `host`, `instance`, `started`, `existing`, `skipped`, `failed`, `removed`, `needsReview`, `appPortShared`, and, when they apply, `appUrl`, `opened` and `openError`. `started` and `existing` list `{ remotePort, listenPort, tunnelId }`, `skipped` lists `{ remotePort, reason }` with a reason of `localPortBusy`, `needsReview`, `existingTunnel` (a tunnel you configured, or one listening beyond the loopback, already forwards the port: start it yourself) or `privilegedPort`, `failed` lists `{ remotePort, message }`, and `removed` lists `{ listenPort, remotePort, isTemporary }`.
+Only web ports are tunneled, and not those below 1024 (skipped by design, not a failure). The text output gives one line per port (started, already set up, skipped with the reason, failed with the message), the stale routes it removed first, then the address opened. With `--json`, the line is an object with the keys `host`, `instance`, `started`, `existing`, `skipped`, `failed`, `removed`, `needsReview`, `appPortShared`, `appNotAnswering` and, when they apply, `appUrl`, `opened` and `openError`. `started` and `existing` list `{ remotePort, listenPort, tunnelId }`, `skipped` lists `{ remotePort, reason }` with a reason of `localPortBusy`, `needsReview`, `existingTunnel` (a tunnel you configured, or one listening beyond the loopback, already forwards the port: start it yourself) or `privilegedPort`, `failed` lists `{ remotePort, message }`, and `removed` lists `{ listenPort, remotePort, isTemporary }`.
 
-Exit codes: 0 when the instance is up, 1 for an error (unknown host, instance not listed, connection or `ds` failure), 4 when some web ports failed or were skipped because the local port is busy, a stale tunnel needs your decision or a tunnel you configured already forwards the port, 6 when the command on the host timed out, 8 when the browser could not be opened.
+Exit codes: 0 when the instance is up, 1 for an error (unknown host, instance not listed, connection or `ds` failure), 4 when some web ports failed or were skipped because the local port is busy, a stale tunnel needs your decision or a tunnel you configured already forwards the port, 6 when the command on the host timed out, 7 when nothing listens on the application port of the instance (the browser is not opened; run `ds up` on the host), 8 when the browser could not be opened.
 
 ```sh
 tunneler devslot vega web-shop-098a
@@ -275,7 +275,7 @@ tunneler desktop-entry uninstall
 | 4 | Some tunnels failed to start or are blocked by another program (`up`), or some web ports of the instance failed, or were skipped because the local port is busy, a stale tunnel needs a decision or a tunnel you configured already forwards the port (`devslot`). A tunnel provided by an external `ssh` counts as started. |
 | 5 | A confirmation is needed but cannot be asked: not a terminal, pass `--yes` (`quit`, `purge`, `import`). |
 | 6 | Timed out waiting, or the command on the host timed out (`devslot`). |
-| 7 | The target of the tunnel does not answer (`check`). |
+| 7 | The target of the tunnel does not answer (`check`), or nothing listens on the application port of the instance and the browser is not opened (`devslot`). |
 | 8 | The tunnel did not become ready, or the browser or application could not be launched (`open`, `devslot`). |
 | 9 | The application given with `--with` is not available (`open`). |
 

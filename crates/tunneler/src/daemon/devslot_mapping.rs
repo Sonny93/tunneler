@@ -30,6 +30,9 @@ pub(crate) enum OpenOutcome {
     Opened(String),
     /// The browser could not be launched; this says why.
     Failed(String),
+    /// Nothing listens on the application port of the host: the browser was
+    /// not launched.
+    AppNotAnswering,
 }
 
 /// Maps a discovery to its DTO, refusing one whose response line the client
@@ -182,8 +185,9 @@ pub(crate) fn up_to_payload(
 }
 
 fn up_to_dto(up: &DevslotUp, opening: OpenOutcome) -> DevslotUpResultDto {
+    let is_app_not_answering = opening == OpenOutcome::AppNotAnswering;
     let (opened, open_error) = match opening {
-        OpenOutcome::NotAttempted => (None, None),
+        OpenOutcome::NotAttempted | OpenOutcome::AppNotAnswering => (None, None),
         OpenOutcome::Opened(address) => (Some(address), None),
         OpenOutcome::Failed(message) => (None, Some(message)),
     };
@@ -208,6 +212,7 @@ fn up_to_dto(up: &DevslotUp, opening: OpenOutcome) -> DevslotUpResultDto {
         needs_review: u32::try_from(up.needs_review).unwrap_or(u32::MAX),
         app_url: up.app_url.clone(),
         app_port_shared: up.is_app_port_shared,
+        app_not_answering: is_app_not_answering,
         opened,
         open_error,
     }

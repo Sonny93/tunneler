@@ -2,16 +2,24 @@
 //! stale routes that need no question, tunneling the web ports of the
 //! instance and waiting for the tunnels.
 
+use std::time::Duration;
+
 use tokio::task::JoinSet;
+use tokio::time::timeout;
 
 use crate::devslot::{
-    DevslotError, DevslotFailedPort, DevslotInstance, DevslotRemovedRoute, DevslotResyncTunnel,
-    DevslotStaleAction, DevslotStaleTunnel, DevslotUp, DevslotUpPlan, DevslotUpPort, PlannedTunnel,
-    UpPlanInput, UpTunnelKind, plan_devslot_up,
+    DevslotAppCheck, DevslotError, DevslotFailedPort, DevslotInstance, DevslotRemovedRoute,
+    DevslotResyncTunnel, DevslotStaleAction, DevslotStaleTunnel, DevslotUp, DevslotUpPlan,
+    DevslotUpPort, PlannedTunnel, UpPlanInput, UpTunnelKind, plan_devslot_up,
 };
 use crate::runtime::devslot_service::{DevslotAnalysis, RemoteDevslotListing};
 use crate::runtime::engine::{Engine, EngineError};
+use crate::runtime::state::TargetHealth;
 use crate::store::TunnelId;
+
+/// How long the test of the application port may take. A closed port is
+/// refused in one round trip over the session, far below this.
+pub const DEVSLOT_APP_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
 
 const WAIT_ENDED_MESSAGE: &str = "waiting for the tunnel ended unexpectedly";
 
@@ -52,6 +60,22 @@ impl Engine {
         let listing = self.inner.list_devslot(host).await?;
         let applied = self.apply_devslot_up(host, instance, listing).await?;
         Ok(self.wait_for_devslot_up(applied).await)
+    }
+
+    /// Tests once whether the application of an instance answers, through
+    /// the tunnel of its application port: the probe is a channel opened
+    /// from the host, so a connection to the local end would always succeed.
+    ///
+    /// Only a refusal from the host counts as `NotAnswering`. A delay that
+    /// runs out, a failed session or a tunnel that is not active leave the
+    /// test `Inconclusive`, so that it never makes things worse than not
+    /// testing.
+    pub async fn check_devslot_app(&self, tunnel_id: TunnelId) -> DevslotAppCheck {
+        match timeout(DEVSLOT_APP_CHECK_TIMEOUT, self.check_target(tunnel_id)).await {
+            Ok(Ok(TargetHealth::Reachable)) => DevslotAppCheck::Answering,
+            Ok(Ok(TargetHealth::Unreachable { .. })) => DevslotAppCheck::NotAnswering,
+            Ok(Ok(TargetHealth::Unknown) | Err(_)) | Err(_) => DevslotAppCheck::Inconclusive,
+        }
     }
 
     /// Runs the locked steps in a task of their own: a caller that goes away
