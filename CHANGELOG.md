@@ -4,6 +4,8 @@ All notable changes to Tunneler are written here for the people who use it. The 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
 ### Added
 
 - The short devslot link `tunneler://ds/<host>/<hash>` opens an instance by the hexadecimal end of its name. Tunneler asks for confirmation as for the long link, then resolves the hash on the host: no match, or several matches (the instances are named), opens nothing. The long link `tunneler://devslot/<host>/<instance>` keeps working. This changes the daemon protocol (version 8): restart the daemon after updating.
@@ -155,7 +157,8 @@ First release.
 - English and French, dark and light themes, and documentation opened from the app with F1.
 - A Windows installer, a Debian package, an AppImage and portable archives, with signed updates from the GitHub releases.
 
-[Unreleased]: https://github.com/Sonny93/tunneler/compare/v0.7.0...main
+[Unreleased]: https://github.com/Sonny93/tunneler/compare/v0.8.0...main
+[0.8.0]: https://github.com/Sonny93/tunneler/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Sonny93/tunneler/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/Sonny93/tunneler/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/Sonny93/tunneler/compare/v0.5.0...v0.6.0
