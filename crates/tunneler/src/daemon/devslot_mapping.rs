@@ -2,17 +2,17 @@
 //! the IPC protocol.
 
 use engine::{
-    DevslotDiscovery, DevslotError, DevslotFailedPort, DevslotInstance, DevslotPort,
-    DevslotPortStatus, DevslotRemovedRoute, DevslotResync, DevslotResyncTunnel, DevslotSkipReason,
-    DevslotSkippedPort, DevslotStaleAction, DevslotStaleReason, DevslotStaleTunnel, DevslotUp,
-    DevslotUpPort, DevslotWarning,
+    DevslotDiscovery, DevslotError, DevslotFailedPort, DevslotInstance, DevslotInstanceRef,
+    DevslotPort, DevslotPortStatus, DevslotRemovedRoute, DevslotResync, DevslotResyncTunnel,
+    DevslotSkipReason, DevslotSkippedPort, DevslotStaleAction, DevslotStaleReason,
+    DevslotStaleTunnel, DevslotUp, DevslotUpPort, DevslotWarning,
 };
 use ipc::protocol::{
-    DevslotDiscoveryDto, DevslotFailedPortDto, DevslotInstanceDto, DevslotPortDto,
-    DevslotPortStatusDto, DevslotRemovedRouteDto, DevslotResyncResultDto, DevslotResyncTunnelDto,
-    DevslotSkipReasonDto, DevslotSkippedPortDto, DevslotStaleActionDto, DevslotStaleDto,
-    DevslotStaleReasonDto, DevslotUpPortDto, DevslotUpResultDto, DevslotWarningDto, IpcError,
-    MAX_LINE_BYTES, ResponsePayload, encode_response,
+    DevslotDiscoveryDto, DevslotFailedPortDto, DevslotInstanceDto, DevslotInstanceRefDto,
+    DevslotPortDto, DevslotPortStatusDto, DevslotRemovedRouteDto, DevslotResyncResultDto,
+    DevslotResyncTunnelDto, DevslotSkipReasonDto, DevslotSkippedPortDto, DevslotStaleActionDto,
+    DevslotStaleDto, DevslotStaleReasonDto, DevslotUpPortDto, DevslotUpResultDto,
+    DevslotWarningDto, IpcError, MAX_LINE_BYTES, ResponsePayload, encode_response,
 };
 
 use super::mapping::{definition_from_dto, definition_to_dto};
@@ -253,10 +253,24 @@ fn removed_route_to_dto(route: DevslotRemovedRoute) -> DevslotRemovedRouteDto {
     }
 }
 
+/// Maps how a request names an instance to the engine's reference.
+pub(crate) fn instance_ref_from_dto(instance: &DevslotInstanceRefDto) -> DevslotInstanceRef {
+    match instance {
+        DevslotInstanceRefDto::Name(name) => DevslotInstanceRef::Name(name.as_str().to_owned()),
+        DevslotInstanceRefDto::Code(code) => DevslotInstanceRef::Code(code.as_str().to_owned()),
+    }
+}
+
 pub(crate) fn devslot_error_to_ipc(error: &DevslotError) -> IpcError {
     match error {
         DevslotError::InstanceNotFound { host, instance } => {
             IpcError::devslot_instance_not_found(host, instance)
+        }
+        DevslotError::InstanceCodeNotFound { host, code } => {
+            IpcError::devslot_instance_code_not_found(host, code)
+        }
+        DevslotError::InstanceCodeAmbiguous { host, code, names } => {
+            IpcError::devslot_instance_code_ambiguous(host, code, names)
         }
         DevslotError::NotFound { host, path } => IpcError::devslot_not_found(host, path),
         DevslotError::Failed {
@@ -278,7 +292,7 @@ pub(crate) fn devslot_error_to_ipc(error: &DevslotError) -> IpcError {
 #[cfg(test)]
 mod tests {
     use engine::{OpenOptions, TunnelDefinition, TunnelId, TunnelKind};
-    use ipc::protocol::ErrorCode;
+    use ipc::protocol::{DevslotInstanceCode, DevslotInstanceName, ErrorCode};
     use pretty_assertions::assert_eq;
 
     use super::*;
@@ -599,6 +613,62 @@ mod tests {
             (
                 ErrorCode::DevslotInstanceNotFound,
                 Some(serde_json::json!({"host": "vega", "instance": "web-shop-098a"}))
+            )
+        );
+    }
+
+    #[test]
+    fn should_map_a_code_without_a_match_to_the_not_found_code_with_the_code_only() {
+        let error = DevslotError::InstanceCodeNotFound {
+            host: "vega".to_owned(),
+            code: "098a".to_owned(),
+        };
+
+        let ipc_error = devslot_error_to_ipc(&error);
+
+        assert_eq!(
+            (ipc_error.code, ipc_error.data),
+            (
+                ErrorCode::DevslotInstanceNotFound,
+                Some(serde_json::json!({"host": "vega", "code": "098a"}))
+            )
+        );
+    }
+
+    #[test]
+    fn should_map_a_code_with_several_matches_to_its_own_code_with_the_names() {
+        let error = DevslotError::InstanceCodeAmbiguous {
+            host: "vega".to_owned(),
+            code: "098a".to_owned(),
+            names: vec!["web-shop-098a".to_owned(), "docs-098a".to_owned()],
+        };
+
+        let ipc_error = devslot_error_to_ipc(&error);
+
+        assert_eq!(
+            (ipc_error.code, ipc_error.data),
+            (
+                ErrorCode::DevslotInstanceCodeAmbiguous,
+                Some(serde_json::json!({
+                    "host": "vega",
+                    "code": "098a",
+                    "names": ["web-shop-098a", "docs-098a"]
+                }))
+            )
+        );
+    }
+
+    #[test]
+    fn should_map_a_name_and_a_code_to_the_matching_engine_reference() {
+        let name =
+            DevslotInstanceRefDto::Name(DevslotInstanceName::parse("web-shop-098a").unwrap());
+        let code = DevslotInstanceRefDto::Code(DevslotInstanceCode::parse("098a").unwrap());
+
+        assert_eq!(
+            (instance_ref_from_dto(&name), instance_ref_from_dto(&code)),
+            (
+                DevslotInstanceRef::Name("web-shop-098a".to_owned()),
+                DevslotInstanceRef::Code("098a".to_owned())
             )
         );
     }

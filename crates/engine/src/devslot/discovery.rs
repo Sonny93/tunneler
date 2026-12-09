@@ -101,6 +101,35 @@ pub enum DevslotError {
         /// The instance name that was asked for.
         instance: String,
     },
+    /// The host lists no instance whose name ends with this code.
+    #[error("host {host} lists no instance that ends with \"{code}\"")]
+    InstanceCodeNotFound {
+        /// The host alias.
+        host: String,
+        /// The code that was asked for.
+        code: String,
+    },
+    /// The host lists several instances whose names end with this code: none
+    /// is picked, the user must use the full name.
+    #[error("host {host} lists several instances that end with \"{code}\": {}", names.join(", "))]
+    InstanceCodeAmbiguous {
+        /// The host alias.
+        host: String,
+        /// The code that was asked for.
+        code: String,
+        /// The names of the instances that end with the code.
+        names: Vec<String>,
+    },
+}
+
+/// How to find the instance to open in the listing of a host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DevslotInstanceRef {
+    /// The full `name` of the instance.
+    Name(String),
+    /// The segment after the last `-` of the name; exactly one instance of
+    /// the host must have it.
+    Code(String),
 }
 
 fn describe_status(status: Option<u32>) -> String {

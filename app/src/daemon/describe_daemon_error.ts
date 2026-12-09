@@ -55,8 +55,39 @@ function describeDevslotInstanceNotFound(
 ): string {
 	const host = readText(error.data, 'host');
 	const instance = readText(error.data, 'instance');
-	if (host === null || instance === null) return error.message;
+	const code = readText(error.data, 'code');
+	if (host === null) return error.message;
+	if (code !== null) {
+		return i18n._(
+			msg`${host} lists no devslot instance whose name ends with ${code}. Check the link, or that the instance still exists on that host.`
+		);
+	}
+	if (instance === null) return error.message;
 	return i18n._(msg`${host} does not list the devslot instance ${instance}`);
+}
+
+function readTexts(data: unknown, key: string): string[] | null {
+	if (typeof data !== 'object' || data === null) return null;
+	const value: unknown = Reflect.get(data, key);
+	if (!Array.isArray(value)) return null;
+	const texts: unknown[] = value;
+	return texts.every((text) => typeof text === 'string')
+		? texts.map(String)
+		: null;
+}
+
+function describeDevslotInstanceCodeAmbiguous(
+	error: Readonly<DaemonCommandError>,
+	i18n: I18n
+): string {
+	const host = readText(error.data, 'host');
+	const code = readText(error.data, 'code');
+	const names = readTexts(error.data, 'names');
+	if (host === null || code === null || names === null) return error.message;
+	const list = names.join(', ');
+	return i18n._(
+		msg`${host} lists several devslot instances whose name ends with ${code}: ${list}. Use the full link of the one you want.`
+	);
 }
 
 function describeConnectionFailed(
@@ -105,6 +136,8 @@ export function describeDaemonError(
 			return describeDevslotInvalidOutput(error, i18n);
 		case 'devslot_instance_not_found':
 			return describeDevslotInstanceNotFound(error, i18n);
+		case 'devslot_instance_code_ambiguous':
+			return describeDevslotInstanceCodeAmbiguous(error, i18n);
 		case 'invalid_import_file':
 			return describeInvalidImportFile(error, i18n);
 		case 'connection_failed':

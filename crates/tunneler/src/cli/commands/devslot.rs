@@ -2,7 +2,8 @@ use std::future::Future;
 use std::sync::Arc;
 
 use ipc::protocol::{
-    DevslotSkipReasonDto, DevslotUpResultDto, ErrorCode, EventMessage, HostKeyRequestEvent,
+    DevslotInstanceRefDto, DevslotSkipReasonDto, DevslotUpResultDto, ErrorCode, EventMessage,
+    HostKeyRequestEvent,
 };
 use ipc::{ClientError, EventReceiver};
 
@@ -47,7 +48,7 @@ pub async fn devslot(context: &Context, arguments: DevslotArguments) -> Result<(
     }
     let call = client.devslot_up(
         arguments.host.clone(),
-        arguments.instance.clone(),
+        DevslotInstanceRefDto::Name(arguments.instance.clone()),
         is_open_requested,
     );
     let result = run_while_answering(call, events, prompts)

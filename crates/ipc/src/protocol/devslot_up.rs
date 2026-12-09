@@ -2,7 +2,20 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::protocol::devslot_names::{DevslotHostName, DevslotInstanceName};
+use crate::protocol::devslot_names::{DevslotHostName, DevslotInstanceCode, DevslotInstanceName};
+
+/// How a request names the instance to open: by its full name, or by the
+/// code that ends it (the short form of the link). On the wire it is
+/// `{"name": "web-shop-098a"}` or `{"code": "098a"}`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DevslotInstanceRefDto {
+    /// The `name` of the instance in `ds ls --json`.
+    Name(DevslotInstanceName),
+    /// The hash at the end of the name, after the last `-`; the host must
+    /// list exactly one instance that ends with it.
+    Code(DevslotInstanceCode),
+}
 
 /// The parameters of `devslot.up`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -10,9 +23,9 @@ use crate::protocol::devslot_names::{DevslotHostName, DevslotInstanceName};
 pub struct DevslotUpParams {
     /// The `ssh_config` alias, within the bounds of the devslot contract.
     pub host: DevslotHostName,
-    /// The `name` of the instance in `ds ls --json`, within the bounds of the
-    /// devslot contract.
-    pub instance: DevslotInstanceName,
+    /// The instance, by name or by code, within the bounds of the devslot
+    /// contract.
+    pub instance: DevslotInstanceRefDto,
     /// Whether the daemon opens the application in the browser once the
     /// tunnels are up.
     pub open: bool,
@@ -82,7 +95,8 @@ pub struct DevslotRemovedRouteDto {
 pub struct DevslotUpResultDto {
     /// The host alias that was asked.
     pub host: String,
-    /// The instance that was asked.
+    /// The full name of the instance that was opened, resolved from the
+    /// code when the request gave one.
     pub instance: String,
     /// The ports whose tunnel was created now.
     pub started: Vec<DevslotUpPortDto>,
@@ -114,7 +128,7 @@ pub struct DevslotUpResultDto {
     pub open_error: Option<String>,
 }
 
-/// What a window relays from a `tunneler://devslot/...` link it was started
+/// What a window relays from a `tunneler://devslot/...` or `tunneler://ds/...` link it was started
 /// with, so that the window that stays open can ask the user.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(
@@ -127,8 +141,8 @@ pub enum DevslotLinkDto {
     DevslotUp {
         /// The host alias.
         host: DevslotHostName,
-        /// The instance name.
-        instance: DevslotInstanceName,
+        /// The instance, by name (long link) or by code (short link).
+        instance: DevslotInstanceRefDto,
     },
     /// A link that does not follow the contract; its text is not relayed.
     Invalid,

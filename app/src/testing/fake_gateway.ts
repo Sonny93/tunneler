@@ -108,7 +108,12 @@ export function createFakeGateway(
 			Promise.resolve({ removed: tunnels.map(({ id }) => id), skipped: [] })
 		),
 		devslotUp: vi.fn((host, instance) =>
-			Promise.resolve(buildDevslotUpResult({ host, instance }))
+			Promise.resolve(
+				buildDevslotUpResult({
+					host,
+					instance: 'name' in instance ? instance.name : 'web-shop-098a',
+				})
+			)
 		),
 		takeLaunchLink: vi.fn(() => Promise.resolve(null)),
 		openTunnel: vi.fn(() =>

@@ -362,9 +362,12 @@ export type DevslotResyncResultDto = {
 	skipped: string[];
 };
 
-/** What a window relays from a `tunneler://devslot/<host>/<instance>` link; the text of an invalid link is never relayed. */
+/** How the instance to open is named: by its full name (long link) or by the hash that ends it (short link). */
+export type DevslotInstanceRefDto = { name: string } | { code: string };
+
+/** What a window relays from a `tunneler://devslot/<host>/<instance>` or `tunneler://ds/<host>/<code>` link; the text of an invalid link is never relayed. */
 export type DevslotLinkDto =
-	| { kind: 'devslotUp'; host: string; instance: string }
+	| { kind: 'devslotUp'; host: string; instance: DevslotInstanceRefDto }
 	| { kind: 'invalid' };
 
 /** A port of the instance that has a tunnel. */
@@ -396,6 +399,7 @@ export type DevslotRemovedRouteDto = {
 
 export type DevslotUpResultDto = {
 	host: string;
+	/** The full name of the instance that was opened, resolved from the code when the link gave one. */
 	instance: string;
 	/** Ports whose tunnel was created now. */
 	started: DevslotUpPortDto[];

@@ -19,17 +19,17 @@ use crate::protocol::{
     AdoptResult, AvailableOpenerDto, CheckTargetResult, ConfigExportParams, ConfigExportResult,
     ConfigImportApplyParams, ConfigImportParams, ConfigImportPlanDto, ConfigImportReportDto,
     CredentialAnswer, CredentialResponseParams, DaemonPathsResult, DeleteTagResult,
-    DevslotDiscoveryDto, DevslotHostName, DevslotInstanceName, DevslotLinkDto, DevslotResyncParams,
-    DevslotResyncResultDto, DevslotResyncTunnelDto, DevslotUpParams, DevslotUpResultDto,
-    EventMessage, ForgetSecretsResult, Hello, HostKeyDecisionDto, HostKeyResponseParams,
-    HostParams, HostsResult, ImportClassifyParams, ImportClassifyResult, ImportPreviewDto,
-    ImportRouteDto, ImportScriptParams, LogEntryDto, LogsResult, OpenTunnelParams,
-    OpenTunnelResult, OpenerSpecDto, OpenersResult, PreviewSoundParams, ProcessParams, QuitParams,
-    RememberDto, RenameTagResult, Request, RequestEnvelope, ResolvedHostDto, SettingsDto,
-    SettingsUpdateParams, SnapshotDto, SoundEventDto, StandbySoundDto, TagParams, TagRenameParams,
-    TargetHealthDto, TemporaryTunnelSpecDto, TunnelDefinitionDto, TunnelDto, TunnelIdParams,
-    TunnelSpecDto, UiClaimParams, UiClaimResult, X11HostParams, X11LaunchParams, X11ProbeDto,
-    encode_line,
+    DevslotDiscoveryDto, DevslotHostName, DevslotInstanceRefDto, DevslotLinkDto,
+    DevslotResyncParams, DevslotResyncResultDto, DevslotResyncTunnelDto, DevslotUpParams,
+    DevslotUpResultDto, EventMessage, ForgetSecretsResult, Hello, HostKeyDecisionDto,
+    HostKeyResponseParams, HostParams, HostsResult, ImportClassifyParams, ImportClassifyResult,
+    ImportPreviewDto, ImportRouteDto, ImportScriptParams, LogEntryDto, LogsResult,
+    OpenTunnelParams, OpenTunnelResult, OpenerSpecDto, OpenersResult, PreviewSoundParams,
+    ProcessParams, QuitParams, RememberDto, RenameTagResult, Request, RequestEnvelope,
+    ResolvedHostDto, SettingsDto, SettingsUpdateParams, SnapshotDto, SoundEventDto,
+    StandbySoundDto, TagParams, TagRenameParams, TargetHealthDto, TemporaryTunnelSpecDto,
+    TunnelDefinitionDto, TunnelDto, TunnelIdParams, TunnelSpecDto, UiClaimParams, UiClaimResult,
+    X11HostParams, X11LaunchParams, X11ProbeDto, encode_line,
 };
 use connection::{read_handshake_answer, run_reader};
 use pending::PendingCalls;
@@ -322,7 +322,7 @@ impl IpcClient {
     pub async fn devslot_up(
         &self,
         host: DevslotHostName,
-        instance: DevslotInstanceName,
+        instance: DevslotInstanceRefDto,
         open: bool,
     ) -> Result<DevslotUpResultDto, ClientError> {
         self.call(Request::DevslotUp(DevslotUpParams {

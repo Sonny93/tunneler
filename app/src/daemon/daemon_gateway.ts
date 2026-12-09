@@ -11,6 +11,7 @@ import type {
 	ImportPreviewDto,
 	DeleteTagResultDto,
 	DevslotDiscoveryDto,
+	DevslotInstanceRefDto,
 	DevslotLinkDto,
 	DevslotResyncResultDto,
 	DevslotResyncTunnelDto,
@@ -126,7 +127,7 @@ export type DaemonGateway = {
 	/** Starts the tunnels of the web ports of one devslot instance and, when `open` is set, has the daemon open the application in the browser. */
 	devslotUp(
 		host: string,
-		instance: string,
+		instance: DevslotInstanceRefDto,
 		open: boolean
 	): Promise<DevslotUpResultDto>;
 	/** The link the app was started with, once: the next call resolves to `null`. */

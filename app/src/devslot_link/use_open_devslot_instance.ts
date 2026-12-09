@@ -3,9 +3,15 @@ import { useState } from 'react';
 
 import { toDaemonCommandError } from '#/daemon/daemon_command_error';
 import { describeDaemonError } from '#/daemon/describe_daemon_error';
-import type { DevslotUpResultDto } from '#/daemon/protocol';
+import type {
+	DevslotInstanceRefDto,
+	DevslotUpResultDto,
+} from '#/daemon/protocol';
 import { useDaemonGateway } from '#/daemon/use_daemon_gateway';
 import { describeDevslotUp } from '#/devslot_link/describe_devslot_up';
+import { describeInstanceRef } from '#/devslot_link/describe_instance_ref';
+import type { AmbiguousInstances } from '#/devslot_link/read_ambiguous_instances';
+import { readAmbiguousInstances } from '#/devslot_link/read_ambiguous_instances';
 import { useAnnouncerStore } from '#/shared/announcer/announcer_store';
 import { pushToast } from '#/shared/toasts/push_toast';
 import { useUiStore } from '#/state/ui_store';
@@ -25,7 +31,7 @@ export type OpenPhase =
 type OpenTarget = {
 	requestId: number;
 	host: string;
-	instance: string;
+	instance: DevslotInstanceRefDto;
 };
 
 type UseOpenDevslotInstanceReturn = {
@@ -44,6 +50,7 @@ export function useOpenDevslotInstance({
 	instance,
 }: Readonly<OpenTarget>): UseOpenDevslotInstanceReturn {
 	const { t, i18n } = useLingui();
+	const instanceLabel = describeInstanceRef(instance, i18n);
 	const gateway = useDaemonGateway();
 	const [phase, setPhase] = useState<OpenPhase>({ kind: 'confirm' });
 
@@ -95,7 +102,7 @@ export function useOpenDevslotInstance({
 		if (isDialogOpen()) {
 			setPhase({
 				kind: 'failed',
-				leadIn: t`Couldn't open ${instance} on ${host}.`,
+				leadIn: t`Couldn't open ${instanceLabel} on ${host}.`,
 				summary: null,
 				problems: [description],
 			});
@@ -103,19 +110,45 @@ export function useOpenDevslotInstance({
 		}
 		pushToast({
 			tone: 'error',
-			message: t`Couldn't open ${instance} on ${host}: ${description}`,
+			message: t`Couldn't open ${instanceLabel} on ${host}: ${description}`,
 		});
+	};
+
+	const reportAmbiguity = ({
+		host: ambiguousHost,
+		code,
+		names,
+	}: Readonly<AmbiguousInstances>) => {
+		const links = names.map(
+			(name) => `tunneler://devslot/${ambiguousHost}/${name}`
+		);
+		const leadIn = t`Several instances of ${ambiguousHost} end with ${code}. Use the full link of the one you want:`;
+		if (isDialogOpen()) {
+			setPhase({ kind: 'failed', leadIn, summary: null, problems: links });
+			return;
+		}
+		pushToast({ tone: 'error', message: [leadIn, ...links].join(' ') });
+	};
+
+	const reportRejection = (rejection: unknown) => {
+		const error = toDaemonCommandError(rejection);
+		const ambiguity = readAmbiguousInstances(error);
+		if (ambiguity === null) {
+			reportFailure(describeDaemonError(error, i18n));
+			return;
+		}
+		reportAmbiguity(ambiguity);
 	};
 
 	const open = async () => {
 		setPhase({ kind: 'running' });
 		useAnnouncerStore
 			.getState()
-			.announce(t`Opening ${instance} on ${host}…`, 'polite');
+			.announce(t`Opening ${instanceLabel} on ${host}…`, 'polite');
 		try {
 			reportResult(await gateway.devslotUp(host, instance, true));
 		} catch (rejection) {
-			reportFailure(describeDaemonError(toDaemonCommandError(rejection), i18n));
+			reportRejection(rejection);
 		}
 	};
 

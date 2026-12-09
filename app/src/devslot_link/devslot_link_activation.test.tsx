@@ -20,9 +20,11 @@ function renderConfirmation() {
 		gateway
 	);
 	act(() => {
-		useUiStore
-			.getState()
-			.offerDevslotLink({ kind: 'devslotUp', host: 'vega', instance: 'web-1' });
+		useUiStore.getState().offerDevslotLink({
+			kind: 'devslotUp',
+			host: 'vega',
+			instance: { name: 'web-1' },
+		});
 	});
 	return gateway;
 }

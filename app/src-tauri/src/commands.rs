@@ -3,7 +3,7 @@
 use ipc::protocol::{
     AvailableOpenerDto, ConfigExportParams, ConfigExportResult, ConfigImportApplyParams,
     ConfigImportParams, ConfigImportPlanDto, ConfigImportReportDto, DeleteTagResult,
-    DevslotDiscoveryDto, DevslotHostName, DevslotInstanceName, DevslotLinkDto,
+    DevslotDiscoveryDto, DevslotHostName, DevslotInstanceRefDto, DevslotLinkDto,
     DevslotResyncResultDto, DevslotResyncTunnelDto, DevslotUpResultDto, ForgetSecretsResult,
     HostKeyDecisionDto, ImportClassifyResult, ImportPreviewDto, ImportRouteDto, LogEntryDto,
     OpenTunnelResult, OpenerSpecDto, RememberDto, ResolvedHostDto, SettingsDto, SnapshotDto,
@@ -90,7 +90,7 @@ pub async fn resync_devslot(
 pub async fn devslot_up(
     state: State<'_, BridgeState>,
     host: DevslotHostName,
-    instance: DevslotInstanceName,
+    instance: DevslotInstanceRefDto,
     open: bool,
 ) -> CommandResult<DevslotUpResultDto> {
     Ok(state.client()?.devslot_up(host, instance, open).await?)

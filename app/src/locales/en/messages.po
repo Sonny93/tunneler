@@ -130,9 +130,17 @@ msgstr "{failureMessage}: {errorMessage}"
 msgid "{forgottenCount, plural, =0 {No passphrase was remembered} one {# passphrase forgotten} other {# passphrases forgotten}}"
 msgstr "{forgottenCount, plural, =0 {No passphrase was remembered} one {# passphrase forgotten} other {# passphrases forgotten}}"
 
-#: src/daemon/describe_daemon_error.ts:59
+#: src/daemon/describe_daemon_error.ts:66
 msgid "{host} does not list the devslot instance {instance}"
 msgstr "{host} does not list the devslot instance {instance}"
+
+#: src/daemon/describe_daemon_error.ts:62
+msgid "{host} lists no devslot instance whose name ends with {code}. Check the link, or that the instance still exists on that host."
+msgstr "{host} lists no devslot instance whose name ends with {code}. Check the link, or that the instance still exists on that host."
+
+#: src/daemon/describe_daemon_error.ts:89
+msgid "{host} lists several devslot instances whose name ends with {code}: {list}. Use the full link of the one you want."
+msgstr "{host} lists several devslot instances whose name ends with {code}: {list}. Use the full link of the one you want."
 
 #: src/import/describe_import_warning.ts:30
 msgid "{host}: unsupported forward (Unix socket or remote SOCKS): "
@@ -318,9 +326,15 @@ msgstr "0 to disable"
 msgid "127.0.0.1, or [::1] when the tunnel listens on IPv6"
 msgstr "127.0.0.1, or [::1] when the tunnel listens on IPv6"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:47
-msgid "A link asks Tunneler to open the instance <0>{instance}</0> on the host <1>{host}</1>."
-msgstr "A link asks Tunneler to open the instance <0>{instance}</0> on the host <1>{host}</1>."
+#. placeholder {0}: instance.name
+#: src/devslot_link/devslot_link_confirm_content.tsx:50
+msgid "A link asks Tunneler to open the instance <0>{0}</0> on the host <1>{host}</1>."
+msgstr "A link asks Tunneler to open the instance <0>{0}</0> on the host <1>{host}</1>."
+
+#. placeholder {0}: instance.code
+#: src/devslot_link/devslot_link_confirm_content.tsx:56
+msgid "A link asks Tunneler to open the instance whose name ends with <0>{0}</0> on the host <1>{host}</1>. The full name is only known once connected."
+msgstr "A link asks Tunneler to open the instance whose name ends with <0>{0}</0> on the host <1>{host}</1>. The full name is only known once connected."
 
 #: src/devslot_link/use_devslot_link_listener.ts:26
 msgid "A Tunneler link is already waiting for your answer"
@@ -529,7 +543,7 @@ msgstr "Browser"
 msgid "Can be added, not selected by default"
 msgstr "Can be added, not selected by default"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:117
+#: src/devslot_link/devslot_link_confirm_content.tsx:129
 #: src/openers/opener_form.tsx:183
 #: src/prompts/credential_prompt_content.tsx:95
 #: src/settings/settings_dialog_form.tsx:47
@@ -625,7 +639,7 @@ msgstr "Clear the selection"
 msgid "click"
 msgstr "click"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:106
+#: src/devslot_link/devslot_link_confirm_content.tsx:118
 #: src/devslot_link/devslot_link_problem_content.tsx:28
 #: src/shared/app_ui_provider.tsx:11
 msgid "Close"
@@ -733,7 +747,7 @@ msgstr "Copy the ssh command"
 msgid "Could not check for conflicts; creation will still refuse clashes."
 msgstr "Could not check for conflicts; creation will still refuse clashes."
 
-#: src/daemon/describe_daemon_error.ts:69
+#: src/daemon/describe_daemon_error.ts:100
 msgid "Could not connect to {host}: {message}"
 msgstr "Could not connect to {host}: {message}"
 
@@ -806,13 +820,13 @@ msgstr "Couldn't install the update"
 msgid "Couldn't launch {name} on {host}"
 msgstr "Couldn't launch {name} on {host}"
 
-#: src/devslot_link/use_open_devslot_instance.ts:106
-msgid "Couldn't open {instance} on {host}: {description}"
-msgstr "Couldn't open {instance} on {host}: {description}"
+#: src/devslot_link/use_open_devslot_instance.ts:113
+msgid "Couldn't open {instanceLabel} on {host}: {description}"
+msgstr "Couldn't open {instanceLabel} on {host}: {description}"
 
-#: src/devslot_link/use_open_devslot_instance.ts:98
-msgid "Couldn't open {instance} on {host}."
-msgstr "Couldn't open {instance} on {host}."
+#: src/devslot_link/use_open_devslot_instance.ts:105
+msgid "Couldn't open {instanceLabel} on {host}."
+msgstr "Couldn't open {instanceLabel} on {host}."
 
 #: src/documentation/use_open_documentation.ts:20
 msgid "Couldn't open the documentation"
@@ -1448,7 +1462,7 @@ msgstr "Installed somewhere else, like a portable version? Add it below with the
 msgid "Installing, Tunneler will restart."
 msgstr "Installing, Tunneler will restart."
 
-#: src/daemon/describe_daemon_error.ts:95
+#: src/daemon/describe_daemon_error.ts:126
 msgid "Internal error"
 msgstr "Internal error"
 
@@ -1779,7 +1793,7 @@ msgstr "No tunnels to update"
 msgid "No tunnels yet."
 msgstr "No tunnels yet."
 
-#: src/daemon/describe_daemon_error.ts:99
+#: src/daemon/describe_daemon_error.ts:130
 msgid "No update is available"
 msgstr "No update is available"
 
@@ -1854,7 +1868,7 @@ msgstr "On: the tunnels are saved and tagged devslot. Off: they live until stopp
 msgid "One argument per line, passed as is: no shell interprets quotes or spaces. {hostPlaceholder} is the address the tunnel listens on (localhost or its IP), {portPlaceholder} is the local port of the tunnel (not the target port), {urlPlaceholder} is the full address, as opened in the browser."
 msgstr "One argument per line, passed as is: no shell interprets quotes or spaces. {hostPlaceholder} is the address the tunnel listens on (localhost or its IP), {portPlaceholder} is the local port of the tunnel (not the target port), {urlPlaceholder} is the full address, as opened in the browser."
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:60
+#: src/devslot_link/devslot_link_confirm_content.tsx:71
 msgid "Only continue if you trust where this link comes from."
 msgstr "Only continue if you trust where this link comes from."
 
@@ -1870,7 +1884,7 @@ msgstr "Only these hosts (optional)"
 msgid "Only these tags (optional)"
 msgstr "Only these tags (optional)"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:124
+#: src/devslot_link/devslot_link_confirm_content.tsx:136
 msgid "Open"
 msgstr "Open"
 
@@ -1956,10 +1970,10 @@ msgstr "Opener {opener} is not available here and was removed"
 msgid "Opening"
 msgstr "Opening"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:95
-#: src/devslot_link/use_open_devslot_instance.ts:114
-msgid "Opening {instance} on {host}…"
-msgstr "Opening {instance} on {host}…"
+#: src/devslot_link/devslot_link_confirm_content.tsx:107
+#: src/devslot_link/use_open_devslot_instance.ts:147
+msgid "Opening {instanceLabel} on {host}…"
+msgstr "Opening {instanceLabel} on {host}…"
 
 #: src/tunnel_form/build_open_preview.ts:146
 msgid "Opens {url}"
@@ -2452,6 +2466,10 @@ msgstr "Settings: Secrets"
 msgid "Settings: Standby"
 msgstr "Settings: Standby"
 
+#: src/devslot_link/use_open_devslot_instance.ts:125
+msgid "Several instances of {ambiguousHost} end with {code}. Use the full link of the one you want:"
+msgstr "Several instances of {ambiguousHost} end with {code}. Use the full link of the one you want:"
+
 #: src/prompts/host_key_prompt_content.tsx:55
 msgid "SHA-256 fingerprint"
 msgstr "SHA-256 fingerprint"
@@ -2485,7 +2503,7 @@ msgstr "SOCKS proxy on port {listenPort} via {host}"
 msgid "SOCKS proxy on this computer"
 msgstr "SOCKS proxy on this computer"
 
-#: src/devslot_link/use_open_devslot_instance.ts:83
+#: src/devslot_link/use_open_devslot_instance.ts:90
 msgid "Some ports are not up:"
 msgstr "Some ports are not up:"
 
@@ -2769,11 +2787,11 @@ msgstr "The changes you made to the settings are not saved yet."
 msgid "The command is required."
 msgstr "The command is required."
 
-#: src/daemon/describe_daemon_error.ts:79
+#: src/daemon/describe_daemon_error.ts:110
 msgid "The command on {host} did not finish within {seconds} s"
 msgstr "The command on {host} did not finish within {seconds} s"
 
-#: src/daemon/describe_daemon_error.ts:93
+#: src/daemon/describe_daemon_error.ts:124
 msgid "The daemon is not reachable"
 msgstr "The daemon is not reachable"
 
@@ -2832,6 +2850,10 @@ msgstr "The identifier can only contain lowercase letters, digits and dashes."
 #: src/openers/validate_opener_form.ts:37
 msgid "The identifier is required."
 msgstr "The identifier is required."
+
+#: src/devslot_link/describe_instance_ref.ts:16
+msgid "the instance whose name ends with {code}"
+msgstr "the instance whose name ends with {code}"
 
 #: src/prompts/credential_prompt_text.ts:39
 msgid "The key {keyPath} is encrypted (connecting to {alias})."
@@ -2933,7 +2955,7 @@ msgstr "The tunnel is removed from the configuration, and stopped if it is runni
 msgid "The tunnel keeps its port without an SSH session until the first connection. Takes effect on the next start."
 msgstr "The tunnel keeps its port without an SSH session until the first connection. Takes effect on the next start."
 
-#: src/daemon/describe_daemon_error.ts:97
+#: src/daemon/describe_daemon_error.ts:128
 msgid "The update failed"
 msgstr "The update failed"
 
@@ -2978,8 +3000,8 @@ msgid "This is not a Tunneler export or tunnels file."
 msgstr "This is not a Tunneler export or tunnels file."
 
 #: src/devslot_link/build_devslot_link_modal_request.tsx:48
-msgid "This is not a valid Tunneler devslot link. A devslot link looks like tunneler://devslot/host/instance, with an SSH host of your configuration and the name of a devslot instance."
-msgstr "This is not a valid Tunneler devslot link. A devslot link looks like tunneler://devslot/host/instance, with an SSH host of your configuration and the name of a devslot instance."
+msgid "This is not a valid Tunneler devslot link. A devslot link looks like tunneler://ds/host/hash or tunneler://devslot/host/instance, with an SSH host of your configuration and the end (hexadecimal) or the full name of a devslot instance."
+msgstr "This is not a valid Tunneler devslot link. A devslot link looks like tunneler://ds/host/hash or tunneler://devslot/host/instance, with an SSH host of your configuration and the end (hexadecimal) or the full name of a devslot instance."
 
 #: src/devslot_link/build_devslot_link_modal_request.tsx:19
 msgid "This link cannot be opened"
@@ -3062,7 +3084,7 @@ msgstr "Tunneler can start VcXsrv or Xming when it is installed (Windows)."
 msgid "Tunneler keeps running when you close this window. To reopen it, run “tunneler” again. On GNOME, install the “AppIndicator and KStatusNotifierItem Support” extension to show the icon."
 msgstr "Tunneler keeps running when you close this window. To reopen it, run “tunneler” again. On GNOME, install the “AppIndicator and KStatusNotifierItem Support” extension to show the icon."
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:53
+#: src/devslot_link/devslot_link_confirm_content.tsx:64
 msgid "Tunneler will connect to the host over SSH, run <0>ds ls --json</0>, start tunnels for the web ports of the instance (temporary, unless your devslot setting saves them) and open the application in your browser."
 msgstr "Tunneler will connect to the host over SSH, run <0>ds ls --json</0>, start tunnels for the web ports of the instance (temporary, unless your devslot setting saves them) and open the application in your browser."
 

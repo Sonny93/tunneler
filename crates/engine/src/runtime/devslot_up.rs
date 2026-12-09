@@ -8,9 +8,9 @@ use tokio::task::JoinSet;
 use tokio::time::timeout;
 
 use crate::devslot::{
-    DevslotAppCheck, DevslotError, DevslotFailedPort, DevslotInstance, DevslotRemovedRoute,
-    DevslotResyncTunnel, DevslotStaleAction, DevslotStaleTunnel, DevslotUp, DevslotUpPlan,
-    DevslotUpPort, PlannedTunnel, UpPlanInput, UpTunnelKind, plan_devslot_up,
+    DevslotAppCheck, DevslotError, DevslotFailedPort, DevslotInstance, DevslotInstanceRef,
+    DevslotRemovedRoute, DevslotResyncTunnel, DevslotStaleAction, DevslotStaleTunnel, DevslotUp,
+    DevslotUpPlan, DevslotUpPort, PlannedTunnel, UpPlanInput, UpTunnelKind, plan_devslot_up,
 };
 use crate::runtime::devslot_service::{DevslotAnalysis, RemoteDevslotListing};
 use crate::runtime::engine::{Engine, EngineError};
@@ -55,7 +55,17 @@ impl Engine {
     /// under the lock). The steps that read and change the tunnels of this
     /// machine are serialised, so that two calls for the same instance create
     /// each tunnel once; the lock is released before the wait.
-    pub async fn devslot_up(&self, host: &str, instance: &str) -> Result<DevslotUp, EngineError> {
+    ///
+    /// The instance is found once, at the start of the locked part, and the
+    /// name it resolves to is the one used from then on and reported in the
+    /// result. By code, the host must list exactly one instance whose name
+    /// ends with `-<code>`: none is `InstanceCodeNotFound`, several is
+    /// `InstanceCodeAmbiguous`, and no instance is ever picked among several.
+    pub async fn devslot_up(
+        &self,
+        host: &str,
+        instance: DevslotInstanceRef,
+    ) -> Result<DevslotUp, EngineError> {
         self.ensure_running()?;
         let listing = self.inner.list_devslot(host).await?;
         let applied = self.apply_devslot_up(host, instance, listing).await?;
@@ -83,11 +93,11 @@ impl Engine {
     async fn apply_devslot_up(
         &self,
         host: &str,
-        instance: &str,
+        instance: DevslotInstanceRef,
         listing: RemoteDevslotListing,
     ) -> Result<Applied, EngineError> {
         let engine = self.clone();
-        let (host, instance) = (host.to_owned(), instance.to_owned());
+        let host = host.to_owned();
         tokio::spawn(async move {
             engine
                 .apply_devslot_up_locked(&host, &instance, &listing)
@@ -100,20 +110,21 @@ impl Engine {
     async fn apply_devslot_up_locked(
         &self,
         host: &str,
-        instance: &str,
+        instance: &DevslotInstanceRef,
         listing: &RemoteDevslotListing,
     ) -> Result<Applied, EngineError> {
         let _exclusive = self.inner.devslot_up_lock.lock().await;
         self.ensure_running()?;
         let first = self.inner.analyse_devslot(host, listing).await;
-        find_instance(host, instance, &first)?;
+        let name = find_instance(host, instance, &first)?.name.clone();
+        let resolved = DevslotInstanceRef::Name(name.clone());
         let removed = self.remove_stale_routes(host, &first).await?;
         let analysis = if removed.is_empty() {
             first
         } else {
             self.inner.analyse_devslot(host, listing).await
         };
-        let target = find_instance(host, instance, &analysis)?;
+        let target = find_instance(host, &resolved, &analysis)?;
         let default_bind_address = self.inner.settings.borrow().default_bind_address.clone();
         let plan = plan_devslot_up(&UpPlanInput {
             host,
@@ -127,7 +138,7 @@ impl Engine {
         let tunnels = self.create_planned_tunnels(&plan).await;
         Ok(Applied {
             host: host.to_owned(),
-            instance: instance.to_owned(),
+            instance: name,
             app_url: target.app_url.clone(),
             removed,
             needs_review: analysis.discovery.stale.len(),
@@ -276,18 +287,48 @@ struct CreatedTunnels {
 
 fn find_instance<'analysis>(
     host: &str,
-    instance: &str,
+    instance: &DevslotInstanceRef,
     analysis: &'analysis DevslotAnalysis,
 ) -> Result<&'analysis DevslotInstance, DevslotError> {
-    analysis
-        .discovery
-        .instances
+    let instances = &analysis.discovery.instances;
+    match instance {
+        DevslotInstanceRef::Name(name) => instances
+            .iter()
+            .find(|listed| listed.name == *name)
+            .ok_or_else(|| DevslotError::InstanceNotFound {
+                host: host.to_owned(),
+                instance: name.clone(),
+            }),
+        DevslotInstanceRef::Code(code) => find_instance_by_code(host, code, instances),
+    }
+}
+
+fn find_instance_by_code<'listing>(
+    host: &str,
+    code: &str,
+    instances: &'listing [DevslotInstance],
+) -> Result<&'listing DevslotInstance, DevslotError> {
+    let matching: Vec<&DevslotInstance> = instances
         .iter()
-        .find(|listed| listed.name == instance)
-        .ok_or_else(|| DevslotError::InstanceNotFound {
+        .filter(|listed| ends_with_code(&listed.name, code))
+        .collect();
+    match matching.as_slice() {
+        [] => Err(DevslotError::InstanceCodeNotFound {
             host: host.to_owned(),
-            instance: instance.to_owned(),
-        })
+            code: code.to_owned(),
+        }),
+        [only] => Ok(only),
+        several => Err(DevslotError::InstanceCodeAmbiguous {
+            host: host.to_owned(),
+            code: code.to_owned(),
+            names: several.iter().map(|listed| listed.name.clone()).collect(),
+        }),
+    }
+}
+
+fn ends_with_code(name: &str, code: &str) -> bool {
+    name.rsplit_once('-')
+        .is_some_and(|(_, last_segment)| last_segment == code)
 }
 
 fn describe_removed_route(tunnel: &DevslotStaleTunnel) -> DevslotRemovedRoute {

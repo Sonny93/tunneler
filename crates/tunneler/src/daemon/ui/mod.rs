@@ -265,7 +265,9 @@ impl PromptResponderSource for UiCoordinator {
 #[cfg(test)]
 #[cfg(unix)]
 mod tests {
-    use ipc::protocol::{ClientKind, DevslotHostName, DevslotInstanceName, Hello};
+    use ipc::protocol::{
+        ClientKind, DevslotHostName, DevslotInstanceName, DevslotInstanceRefDto, Hello,
+    };
     use ipc::{EventReceiver, IpcClient};
     use pretty_assertions::assert_eq;
     use tokio::time::timeout;
@@ -455,7 +457,9 @@ mod tests {
         let requester = ui_ids(&fixture.server)[1];
         let link = DevslotLinkDto::DevslotUp {
             host: DevslotHostName::parse("vega").unwrap(),
-            instance: DevslotInstanceName::parse("web-shop-098a").unwrap(),
+            instance: DevslotInstanceRefDto::Name(
+                DevslotInstanceName::parse("web-shop-098a").unwrap(),
+            ),
         };
 
         fixture

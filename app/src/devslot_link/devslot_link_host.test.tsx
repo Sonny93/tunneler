@@ -1,5 +1,5 @@
 import { ModalProvider } from '@minimalstuff/ui';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -23,7 +23,13 @@ vi.mock('#/devslot_link/use_activation_delay', () => ({
 const VALID_LINK: DevslotLinkDto = {
 	kind: 'devslotUp',
 	host: 'vega',
-	instance: 'web-shop-098a',
+	instance: { name: 'web-shop-098a' },
+};
+
+const SHORT_LINK: DevslotLinkDto = {
+	kind: 'devslotUp',
+	host: 'vega',
+	instance: { code: 'add2' },
 };
 
 function Harness() {
@@ -70,7 +76,7 @@ describe('DevslotLinkHost', () => {
 		await waitFor(() =>
 			expect(gateway.devslotUp).toHaveBeenCalledWith(
 				'vega',
-				'web-shop-098a',
+				{ name: 'web-shop-098a' },
 				true
 			)
 		);
@@ -321,6 +327,101 @@ describe('DevslotLinkHost', () => {
 		expect(await axe(dialog)).toHaveNoViolations();
 	});
 
+	it('should name the host and the end of the name for a short link, then open it by code', async () => {
+		const user = userEvent.setup();
+		const { gateway } = renderHost();
+
+		offer(SHORT_LINK);
+
+		const dialog = await screen.findByRole('alertdialog', {
+			name: 'Open a devslot instance',
+		});
+		expect(dialog).toHaveTextContent('whose name ends with add2');
+		expect(dialog).toHaveTextContent('vega');
+		expect(gateway.devslotUp).not.toHaveBeenCalled();
+		expect(await axe(dialog)).toHaveNoViolations();
+
+		await user.click(await screen.findByRole('button', { name: /^Open/ }));
+
+		await waitFor(() =>
+			expect(gateway.devslotUp).toHaveBeenCalledWith(
+				'vega',
+				{ code: 'add2' },
+				true
+			)
+		);
+	});
+
+	it('should show the resolved full name in the result of a short link', async () => {
+		const user = userEvent.setup();
+		const gateway = createFakeGateway();
+		gateway.devslotUp.mockResolvedValue(
+			buildDevslotUpResult({
+				instance: 'web-shop-add2',
+				failed: [{ remotePort: 20051, message: 'refused' }],
+			})
+		);
+		renderHost(gateway);
+		offer(SHORT_LINK);
+
+		await user.click(await screen.findByRole('button', { name: /^Open/ }));
+
+		expect(await findFilledLiveRegion('alert')).toHaveTextContent(
+			'web-shop-add2 on vega'
+		);
+	});
+
+	it('should say that no instance ends with the code', async () => {
+		const user = userEvent.setup();
+		const gateway = createFakeGateway();
+		gateway.devslotUp.mockRejectedValue(
+			new DaemonCommandError('devslot_instance_not_found', 'raw', {
+				host: 'vega',
+				code: 'add2',
+			})
+		);
+		renderHost(gateway);
+		offer(SHORT_LINK);
+
+		await user.click(await screen.findByRole('button', { name: /^Open/ }));
+
+		expect(await findFilledLiveRegion('alert')).toHaveTextContent(
+			'vega lists no devslot instance whose name ends with add2. Check the link'
+		);
+		expect(await axe(screen.getByRole('alertdialog'))).toHaveNoViolations();
+	});
+
+	it('should name the instances when several end with the code', async () => {
+		const user = userEvent.setup();
+		const gateway = createFakeGateway();
+		gateway.devslotUp.mockRejectedValue(
+			new DaemonCommandError('devslot_instance_code_ambiguous', 'raw', {
+				host: 'vega',
+				code: 'add2',
+				names: ['web-shop-add2', 'docs-add2'],
+			})
+		);
+		renderHost(gateway);
+		offer(SHORT_LINK);
+
+		await user.click(await screen.findByRole('button', { name: /^Open/ }));
+
+		const alert = await findFilledLiveRegion('alert');
+		expect(alert).toHaveTextContent(
+			'Several instances of vega end with add2. Use the full link of the one you want:'
+		);
+		expect(
+			within(alert)
+				.getAllByRole('listitem')
+				.map((item) => item.textContent)
+		).toEqual([
+			'tunneler://devslot/vega/web-shop-add2',
+			'tunneler://devslot/vega/docs-add2',
+		]);
+		expect(getShownToasts()).toEqual([]);
+		expect(await axe(screen.getByRole('alertdialog'))).toHaveNoViolations();
+	});
+
 	it('should have no axe violations on the confirmation', async () => {
 		renderHost();
 		offer(VALID_LINK);
@@ -389,7 +490,7 @@ describe('useDevslotLinkListener', () => {
 		act(() =>
 			gateway.emit({
 				event: 'show.requested',
-				data: { link: { ...VALID_LINK, instance: 'other-1' } },
+				data: { link: { ...VALID_LINK, instance: { name: 'other-1' } } },
 			})
 		);
 

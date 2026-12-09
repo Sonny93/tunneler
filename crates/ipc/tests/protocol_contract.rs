@@ -7,26 +7,27 @@ use ipc::protocol::{
     ConfigImportApplyParams, ConfigImportParams, ConfigInvalidEvent, CredentialAnswer,
     CredentialRequestDto, CredentialRequestEvent, CredentialResponseParams, DaemonPathsResult,
     DefaultOpenerDto, DeleteTagResult, DevslotDiscoveryDto, DevslotFailedPortDto, DevslotHostName,
-    DevslotInstanceDto, DevslotInstanceName, DevslotLinkDto, DevslotOriginDto, DevslotPortDto,
-    DevslotPortStatusDto, DevslotRemovedRouteDto, DevslotResyncParams, DevslotResyncResultDto,
-    DevslotResyncTunnelDto, DevslotSkipReasonDto, DevslotSkippedPortDto, DevslotStaleActionDto,
-    DevslotStaleDto, DevslotStalePolicyDto, DevslotStaleReasonDto, DevslotUpParams,
-    DevslotUpPortDto, DevslotUpResultDto, DevslotWarningDto, ErrorCode, EventMessage,
-    ExternalForwardDto, ExternalProcessDto, ExternalsChangedEvent, FailureReasonDto,
-    ForgetSecretsResult, Hello, HostKeyAlertReasonDto, HostKeyDecisionDto, HostKeyRequestEvent,
-    HostKeyResponseParams, HostOptionDto, HostParams, HostsResult, ImportCandidateDto,
-    ImportClassifyParams, ImportPreviewDto, ImportRouteDto, ImportScriptParams, ImportWarningDto,
-    IpcError, LogEntryDto, LogLevelDto, MAX_IMPORT_SCRIPT_BYTES, MAX_LINE_BYTES, METHOD_NAMES,
-    MetricsDto, OpenDefaultDto, OpenHostDto, OpenOptionsDto, OpenSchemeDto, OpenTunnelParams,
-    OpenTunnelResult, OpenerSourceDto, OpenerSpecDto, OpenersResult, PROTOCOL_VERSION,
-    PortOwnerDto, ProcessParams, PromptDto, PromptResolvedEvent, QuitParams, RememberDto,
-    RenameTagResult, Request, RequestEnvelope, ResolvedHostDto, ResponsePayload, Secret,
-    ServerFrame, SettingsDto, SettingsUpdateParams, ShowRequestedEvent, SnapshotDto, TagParams,
-    TagRenameParams, TargetHealthDto, TemporaryTunnelSpecDto, TrayChangedEvent, TrayStatusDto,
-    TunnelChangedEvent, TunnelDefinitionDto, TunnelDto, TunnelIdParams, TunnelKindDto,
-    TunnelLogEvent, TunnelMetricsEvent, TunnelSpecDto, TunnelStateDto, UiClaimParams,
-    UiClaimResult, X11AnchorDto, X11ChangedEvent, X11HostParams, X11LaunchParams, X11LauncherDto,
-    X11ProbeDto, X11ServerStartDto, X11StateDto, encode_event, encode_response,
+    DevslotInstanceCode, DevslotInstanceDto, DevslotInstanceName, DevslotInstanceRefDto,
+    DevslotLinkDto, DevslotOriginDto, DevslotPortDto, DevslotPortStatusDto, DevslotRemovedRouteDto,
+    DevslotResyncParams, DevslotResyncResultDto, DevslotResyncTunnelDto, DevslotSkipReasonDto,
+    DevslotSkippedPortDto, DevslotStaleActionDto, DevslotStaleDto, DevslotStalePolicyDto,
+    DevslotStaleReasonDto, DevslotUpParams, DevslotUpPortDto, DevslotUpResultDto,
+    DevslotWarningDto, ErrorCode, EventMessage, ExternalForwardDto, ExternalProcessDto,
+    ExternalsChangedEvent, FailureReasonDto, ForgetSecretsResult, Hello, HostKeyAlertReasonDto,
+    HostKeyDecisionDto, HostKeyRequestEvent, HostKeyResponseParams, HostOptionDto, HostParams,
+    HostsResult, ImportCandidateDto, ImportClassifyParams, ImportPreviewDto, ImportRouteDto,
+    ImportScriptParams, ImportWarningDto, IpcError, LogEntryDto, LogLevelDto,
+    MAX_IMPORT_SCRIPT_BYTES, MAX_LINE_BYTES, METHOD_NAMES, MetricsDto, OpenDefaultDto, OpenHostDto,
+    OpenOptionsDto, OpenSchemeDto, OpenTunnelParams, OpenTunnelResult, OpenerSourceDto,
+    OpenerSpecDto, OpenersResult, PROTOCOL_VERSION, PortOwnerDto, ProcessParams, PromptDto,
+    PromptResolvedEvent, QuitParams, RememberDto, RenameTagResult, Request, RequestEnvelope,
+    ResolvedHostDto, ResponsePayload, Secret, ServerFrame, SettingsDto, SettingsUpdateParams,
+    ShowRequestedEvent, SnapshotDto, TagParams, TagRenameParams, TargetHealthDto,
+    TemporaryTunnelSpecDto, TrayChangedEvent, TrayStatusDto, TunnelChangedEvent,
+    TunnelDefinitionDto, TunnelDto, TunnelIdParams, TunnelKindDto, TunnelLogEvent,
+    TunnelMetricsEvent, TunnelSpecDto, TunnelStateDto, UiClaimParams, UiClaimResult, X11AnchorDto,
+    X11ChangedEvent, X11HostParams, X11LaunchParams, X11LauncherDto, X11ProbeDto,
+    X11ServerStartDto, X11StateDto, encode_event, encode_response,
 };
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
@@ -214,12 +215,16 @@ fn devslot_resync() -> DevslotResyncParams {
 fn devslot_link() -> DevslotLinkDto {
     DevslotLinkDto::DevslotUp {
         host: host_name(),
-        instance: instance_name(),
+        instance: instance_ref(),
     }
 }
 
 fn host_name() -> DevslotHostName {
     DevslotHostName::parse("vega").unwrap()
+}
+
+fn instance_ref() -> DevslotInstanceRefDto {
+    DevslotInstanceRefDto::Name(instance_name())
 }
 
 fn instance_name() -> DevslotInstanceName {
@@ -229,7 +234,7 @@ fn instance_name() -> DevslotInstanceName {
 fn devslot_up_params() -> DevslotUpParams {
     DevslotUpParams {
         host: host_name(),
-        instance: instance_name(),
+        instance: instance_ref(),
         open: true,
     }
 }
@@ -599,7 +604,7 @@ fn should_serialize_hello_as_documented() {
 
     assert_eq!(
         serde_json::to_string(&envelope).unwrap(),
-        r#"{"id":1,"method":"hello","params":{"protocolVersion":7,"clientKind":"cli","clientVersion":"0.1.0","subscribeEvents":false,"canPrompt":false}}"#
+        r#"{"id":1,"method":"hello","params":{"protocolVersion":8,"clientKind":"cli","clientVersion":"0.1.0","subscribeEvents":false,"canPrompt":false}}"#
     );
 }
 
@@ -1337,7 +1342,7 @@ fn should_serialize_the_ui_claim_request_with_its_link_as_documented() {
         to_json(&Request::UiClaim(UiClaimParams {
             link: Some(devslot_link())
         })),
-        json!({"method":"ui.claim","params":{"link":{"kind":"devslotUp","host":"vega","instance":"web-shop-098a"}}})
+        json!({"method":"ui.claim","params":{"link":{"kind":"devslotUp","host":"vega","instance":{"name":"web-shop-098a"}}}})
     );
 }
 
@@ -1381,7 +1386,7 @@ fn should_accept_ui_claim_with_an_invalid_link_marker() {
 #[test]
 fn should_reject_ui_claim_when_the_instance_of_the_link_is_out_of_bounds() {
     let line = format!(
-        r#"{{"id":5,"method":"ui.claim","params":{{"link":{{"kind":"devslotUp","host":"vega","instance":"{}"}}}}}}"#,
+        r#"{{"id":5,"method":"ui.claim","params":{{"link":{{"kind":"devslotUp","host":"vega","instance":{{"name":"{}"}}}}}}}}"#,
         "a".repeat(256)
     );
 
@@ -1396,7 +1401,7 @@ fn should_reject_ui_claim_when_the_instance_of_the_link_is_out_of_bounds() {
 #[test]
 fn should_reject_ui_claim_when_the_host_of_the_link_starts_with_a_dash() {
     let rejection = RequestEnvelope::parse(
-        br#"{"id":5,"method":"ui.claim","params":{"link":{"kind":"devslotUp","host":"-vega","instance":"web-shop-098a"}}}"#,
+        br#"{"id":5,"method":"ui.claim","params":{"link":{"kind":"devslotUp","host":"-vega","instance":{"name":"web-shop-098a"}}}}"#,
     )
     .unwrap_err();
 
@@ -1635,7 +1640,7 @@ fn should_serialize_a_show_requested_event_with_its_link() {
 
     assert_eq!(
         encode_event(&event).unwrap(),
-        "{\"event\":\"show.requested\",\"data\":{\"link\":{\"kind\":\"devslotUp\",\"host\":\"vega\",\"instance\":\"web-shop-098a\"}}}\n"
+        "{\"event\":\"show.requested\",\"data\":{\"link\":{\"kind\":\"devslotUp\",\"host\":\"vega\",\"instance\":{\"name\":\"web-shop-098a\"}}}}\n"
     );
 }
 
@@ -1654,7 +1659,7 @@ fn should_serialize_a_show_requested_event_with_an_invalid_link_as_a_bare_kind()
 #[test]
 fn should_not_read_a_show_requested_event_whose_link_is_out_of_bounds() {
     let line = format!(
-        r#"{{"event":"show.requested","data":{{"link":{{"kind":"devslotUp","host":"vega","instance":"{}"}}}}}}"#,
+        r#"{{"event":"show.requested","data":{{"link":{{"kind":"devslotUp","host":"vega","instance":{{"name":"{}"}}}}}}}}"#,
         "a".repeat(256)
     );
 
@@ -1685,7 +1690,7 @@ fn should_serialize_a_protocol_mismatch_with_both_versions() {
     assert_eq!(
         line,
         concat!(
-            r#"{"id":1,"error":{"code":"protocol_mismatch","message":"the daemon speaks protocol 7, the client protocol 9","data":{"client":9,"daemon":7}}}"#,
+            r#"{"id":1,"error":{"code":"protocol_mismatch","message":"the daemon speaks protocol 8, the client protocol 9","data":{"client":9,"daemon":8}}}"#,
             "\n"
         )
     );
@@ -2173,8 +2178,8 @@ fn should_list_forty_eight_methods() {
 }
 
 #[test]
-fn should_speak_protocol_version_seven() {
-    assert_eq!(PROTOCOL_VERSION, 7);
+fn should_speak_protocol_version_eight() {
+    assert_eq!(PROTOCOL_VERSION, 8);
 }
 
 #[test]
@@ -2186,14 +2191,105 @@ fn should_serialize_devslot_up_as_documented() {
 
     assert_eq!(
         serde_json::to_string(&envelope).unwrap(),
-        r#"{"id":7,"method":"devslot.up","params":{"host":"vega","instance":"web-shop-098a","open":true}}"#
+        r#"{"id":7,"method":"devslot.up","params":{"host":"vega","instance":{"name":"web-shop-098a"},"open":true}}"#
+    );
+}
+
+#[test]
+fn should_serialize_devslot_up_with_an_instance_code_as_documented() {
+    let envelope = RequestEnvelope {
+        id: 7,
+        request: Request::DevslotUp(DevslotUpParams {
+            instance: DevslotInstanceRefDto::Code(DevslotInstanceCode::parse("098a").unwrap()),
+            ..devslot_up_params()
+        }),
+    };
+
+    assert_eq!(
+        serde_json::to_string(&envelope).unwrap(),
+        r#"{"id":7,"method":"devslot.up","params":{"host":"vega","instance":{"code":"098a"},"open":true}}"#
+    );
+}
+
+#[test]
+fn should_reject_devslot_up_when_the_instance_code_is_out_of_bounds() {
+    for code in ["098", "098A", "0123456789abcdef0", "zzzz"] {
+        let line = format!(
+            r#"{{"id":7,"method":"devslot.up","params":{{"host":"vega","instance":{{"code":"{code}"}},"open":false}}}}"#
+        );
+
+        let rejection = RequestEnvelope::parse(line.as_bytes()).unwrap_err();
+
+        assert_eq!(rejection.error.code, ErrorCode::InvalidRequest, "{code}");
+    }
+}
+
+#[test]
+fn should_accept_devslot_up_when_the_instance_code_is_at_the_limits() {
+    for code in ["098a", "0123456789abcdef"] {
+        let line = format!(
+            r#"{{"id":7,"method":"devslot.up","params":{{"host":"vega","instance":{{"code":"{code}"}},"open":false}}}}"#
+        );
+
+        assert!(RequestEnvelope::parse(line.as_bytes()).is_ok(), "{code}");
+    }
+}
+
+#[test]
+fn should_reject_devslot_up_when_the_instance_is_a_bare_string() {
+    let rejection = RequestEnvelope::parse(
+        br#"{"id":7,"method":"devslot.up","params":{"host":"vega","instance":"web-shop-098a","open":false}}"#,
+    )
+    .unwrap_err();
+
+    assert_eq!(rejection.error.code, ErrorCode::InvalidRequest);
+}
+
+#[test]
+fn should_reject_devslot_up_when_the_instance_names_both_a_name_and_a_code() {
+    let rejection = RequestEnvelope::parse(
+        br#"{"id":7,"method":"devslot.up","params":{"host":"vega","instance":{"name":"web-shop-098a","code":"098a"},"open":false}}"#,
+    )
+    .unwrap_err();
+
+    assert_eq!(rejection.error.code, ErrorCode::InvalidRequest);
+}
+
+#[test]
+fn should_serialize_a_link_with_an_instance_code_as_documented() {
+    let link = DevslotLinkDto::DevslotUp {
+        host: host_name(),
+        instance: DevslotInstanceRefDto::Code(DevslotInstanceCode::parse("098a").unwrap()),
+    };
+
+    assert_eq!(
+        to_json(&link),
+        json!({"kind":"devslotUp","host":"vega","instance":{"code":"098a"}})
+    );
+}
+
+#[test]
+fn should_serialize_the_ambiguous_code_error_with_the_names() {
+    let error = IpcError::devslot_instance_code_ambiguous(
+        "vega",
+        "098a",
+        &["web-shop-098a".to_owned(), "docs-098a".to_owned()],
+    );
+
+    assert_eq!(
+        to_json(&error),
+        json!({
+            "code": "devslot_instance_code_ambiguous",
+            "message": "host vega lists several instances that end with \"098a\": web-shop-098a, docs-098a",
+            "data": {"host": "vega", "code": "098a", "names": ["web-shop-098a", "docs-098a"]}
+        })
     );
 }
 
 #[test]
 fn should_reject_devslot_up_when_the_instance_is_out_of_bounds() {
     let line = format!(
-        r#"{{"id":7,"method":"devslot.up","params":{{"host":"vega","instance":"{}","open":false}}}}"#,
+        r#"{{"id":7,"method":"devslot.up","params":{{"host":"vega","instance":{{"name":"{}"}},"open":false}}}}"#,
         "a".repeat(256)
     );
 
@@ -2208,7 +2304,7 @@ fn should_reject_devslot_up_when_the_instance_is_out_of_bounds() {
 #[test]
 fn should_reject_devslot_up_when_the_host_is_out_of_bounds() {
     let line = format!(
-        r#"{{"id":7,"method":"devslot.up","params":{{"host":"{}","instance":"web-shop-098a","open":false}}}}"#,
+        r#"{{"id":7,"method":"devslot.up","params":{{"host":"{}","instance":{{"name":"web-shop-098a"}},"open":false}}}}"#,
         "a".repeat(65)
     );
 
@@ -2220,7 +2316,7 @@ fn should_reject_devslot_up_when_the_host_is_out_of_bounds() {
 #[test]
 fn should_reject_devslot_up_when_a_name_starts_with_a_dot() {
     let rejection = RequestEnvelope::parse(
-        br#"{"id":7,"method":"devslot.up","params":{"host":"vega","instance":".hidden","open":false}}"#,
+        br#"{"id":7,"method":"devslot.up","params":{"host":"vega","instance":{"name":".hidden"},"open":false}}"#,
     )
     .unwrap_err();
 
@@ -2230,7 +2326,7 @@ fn should_reject_devslot_up_when_a_name_starts_with_a_dot() {
 #[test]
 fn should_accept_devslot_up_when_the_names_are_at_the_limit() {
     let line = format!(
-        r#"{{"id":7,"method":"devslot.up","params":{{"host":"{}","instance":"{}","open":false}}}}"#,
+        r#"{{"id":7,"method":"devslot.up","params":{{"host":"{}","instance":{{"name":"{}"}},"open":false}}}}"#,
         "h".repeat(64),
         "i".repeat(255)
     );
@@ -2241,7 +2337,7 @@ fn should_accept_devslot_up_when_the_names_are_at_the_limit() {
 #[test]
 fn should_reject_devslot_up_without_the_open_flag() {
     let rejection = RequestEnvelope::parse(
-        br#"{"id":7,"method":"devslot.up","params":{"host":"vega","instance":"web-shop-098a"}}"#,
+        br#"{"id":7,"method":"devslot.up","params":{"host":"vega","instance":{"name":"web-shop-098a"}}}"#,
     )
     .unwrap_err();
 

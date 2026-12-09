@@ -50,6 +50,9 @@ pub enum ErrorCode {
     /// The host does not list the instance; `data` holds `host` and
     /// `instance`, as the caller gave them.
     DevslotInstanceNotFound,
+    /// Several instances of the host end with the code of the short link;
+    /// `data` holds `host`, `code` and `names` (the instances that match).
+    DevslotInstanceCodeAmbiguous,
     /// The command did not end in time; `data` holds `host` and `seconds`.
     RemoteCommandTimeout,
     /// The SSH session to the host could not be opened (network, host key or
@@ -83,6 +86,7 @@ impl ErrorCode {
             Self::DevslotFailed => "devslot_failed",
             Self::DevslotInvalidOutput => "devslot_invalid_output",
             Self::DevslotInstanceNotFound => "devslot_instance_not_found",
+            Self::DevslotInstanceCodeAmbiguous => "devslot_instance_code_ambiguous",
             Self::RemoteCommandTimeout => "remote_command_timeout",
             Self::ConnectionFailed => "connection_failed",
             Self::InvalidImportFile => "invalid_import_file",
@@ -251,6 +255,31 @@ impl IpcError {
         .with_data(json!({ "host": host, "instance": instance }))
     }
 
+    /// The host lists no instance that ends with the code of a short link;
+    /// `data` holds `host` and `code` (the caller's own input), and no
+    /// `instance`.
+    pub fn devslot_instance_code_not_found(host: &str, code: &str) -> Self {
+        Self::new(
+            ErrorCode::DevslotInstanceNotFound,
+            format!("host {host} lists no instance that ends with \"{code}\""),
+        )
+        .with_data(json!({ "host": host, "code": code }))
+    }
+
+    /// Several instances of the host end with the code. `code` is the
+    /// caller's own input; `names` come from the host's listing (sanitized by
+    /// the engine, but host-supplied: show them as plain text only).
+    pub fn devslot_instance_code_ambiguous(host: &str, code: &str, names: &[String]) -> Self {
+        Self::new(
+            ErrorCode::DevslotInstanceCodeAmbiguous,
+            format!(
+                "host {host} lists several instances that end with \"{code}\": {}",
+                names.join(", ")
+            ),
+        )
+        .with_data(json!({ "host": host, "code": code, "names": names }))
+    }
+
     /// The command did not end in time.
     pub fn remote_command_timeout(host: &str, seconds: u64) -> Self {
         Self::new(
@@ -280,7 +309,7 @@ impl IpcError {
 mod tests {
     use super::*;
 
-    const ALL_CODES: [ErrorCode; 21] = [
+    const ALL_CODES: [ErrorCode; 22] = [
         ErrorCode::InvalidRequest,
         ErrorCode::UnknownMethod,
         ErrorCode::HandshakeRequired,
@@ -298,6 +327,7 @@ mod tests {
         ErrorCode::DevslotFailed,
         ErrorCode::DevslotInvalidOutput,
         ErrorCode::DevslotInstanceNotFound,
+        ErrorCode::DevslotInstanceCodeAmbiguous,
         ErrorCode::RemoteCommandTimeout,
         ErrorCode::ConnectionFailed,
         ErrorCode::InvalidImportFile,

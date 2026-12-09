@@ -1,5 +1,7 @@
-//! Reads the `tunneler://devslot/<host>/<instance>` link the app was started
-//! with.
+//! Reads the link the app was started with: the long form
+//! `tunneler://devslot/<host>/<instance>` or the short form
+//! `tunneler://ds/<host>/<code>`, where the code is the hash that ends the
+//! instance name.
 //!
 //! Any web page can start the app with a link, so the parser accepts one exact
 //! shape and turns everything else into [`DevslotLinkDto::Invalid`], whose text
@@ -9,11 +11,15 @@
 
 use std::ffi::OsString;
 
-use ipc::protocol::{DevslotHostName, DevslotInstanceName, DevslotLinkDto};
+use ipc::protocol::{
+    DevslotHostName, DevslotInstanceCode, DevslotInstanceName, DevslotInstanceRefDto,
+    DevslotLinkDto,
+};
 
 const SCHEME_PREFIX: &str = "tunneler:";
 const LINK_PREFIX: &str = "tunneler://";
-const AUTHORITY: &str = "devslot";
+const LONG_AUTHORITY: &str = "devslot";
+const SHORT_AUTHORITY: &str = "ds";
 
 /// The link among the process arguments (the program name included), when
 /// there is one. Only the first argument that names the `tunneler` scheme
@@ -45,13 +51,18 @@ fn try_parse_devslot_link(link: &str) -> Option<DevslotLinkDto> {
         return None;
     }
     let (authority, path) = rest.split_once('/')?;
-    if !authority.eq_ignore_ascii_case(AUTHORITY) {
-        return None;
-    }
     let [host, instance] = split_segments(path)?;
+    let instance = decode_segment(instance)?;
+    let instance = if authority.eq_ignore_ascii_case(LONG_AUTHORITY) {
+        DevslotInstanceRefDto::Name(DevslotInstanceName::try_from(instance).ok()?)
+    } else if authority.eq_ignore_ascii_case(SHORT_AUTHORITY) {
+        DevslotInstanceRefDto::Code(DevslotInstanceCode::try_from(instance).ok()?)
+    } else {
+        return None;
+    };
     Some(DevslotLinkDto::DevslotUp {
         host: DevslotHostName::try_from(decode_segment(host)?).ok()?,
-        instance: DevslotInstanceName::try_from(decode_segment(instance)?).ok()?,
+        instance,
     })
 }
 
@@ -109,8 +120,92 @@ mod tests {
     fn link_to(host: &str, instance: &str) -> DevslotLinkDto {
         DevslotLinkDto::DevslotUp {
             host: DevslotHostName::parse(host).unwrap(),
-            instance: DevslotInstanceName::parse(instance).unwrap(),
+            instance: DevslotInstanceRefDto::Name(DevslotInstanceName::parse(instance).unwrap()),
         }
+    }
+
+    fn short_link_to(host: &str, code: &str) -> DevslotLinkDto {
+        DevslotLinkDto::DevslotUp {
+            host: DevslotHostName::parse(host).unwrap(),
+            instance: DevslotInstanceRefDto::Code(DevslotInstanceCode::parse(code).unwrap()),
+        }
+    }
+
+    #[test]
+    fn should_accept_the_short_form_example() {
+        assert_eq!(
+            parse_devslot_link("tunneler://ds/bmax/add2"),
+            short_link_to("bmax", "add2")
+        );
+    }
+
+    #[test]
+    fn should_accept_the_short_form_authority_scheme_and_a_trailing_slash_in_any_case() {
+        assert_eq!(
+            parse_devslot_link("TUNNELER://DS/bmax/add2/"),
+            short_link_to("bmax", "add2")
+        );
+    }
+
+    #[test]
+    fn should_decode_the_percent_escapes_of_a_short_form_segment_once() {
+        assert_eq!(
+            parse_devslot_link("tunneler://ds/bm%61x/add%32"),
+            short_link_to("bmax", "add2")
+        );
+        assert_rejected("tunneler://ds/bmax/add%252");
+    }
+
+    #[test]
+    fn should_reject_a_code_with_an_uppercase_letter() {
+        assert_rejected("tunneler://ds/bmax/ADD2");
+        assert_rejected("tunneler://ds/bmax/add%32A");
+    }
+
+    #[test]
+    fn should_accept_a_code_of_4_and_of_16_characters_and_reject_3_and_17() {
+        assert_eq!(
+            parse_devslot_link("tunneler://ds/bmax/abcd"),
+            short_link_to("bmax", "abcd")
+        );
+        assert_eq!(
+            parse_devslot_link(&format!("tunneler://ds/bmax/{}", "a".repeat(16))),
+            short_link_to("bmax", &"a".repeat(16))
+        );
+        assert_rejected("tunneler://ds/bmax/abc");
+        assert_rejected(&format!("tunneler://ds/bmax/{}", "a".repeat(17)));
+    }
+
+    #[test]
+    fn should_reject_a_code_with_a_character_that_is_not_hexadecimal() {
+        assert_rejected("tunneler://ds/bmax/abcg");
+        assert_rejected("tunneler://ds/bmax/ab-cd");
+        assert_rejected("tunneler://ds/bmax/web-shop-add2");
+    }
+
+    #[test]
+    fn should_reject_a_short_form_with_a_query_a_fragment_userinfo_or_a_port() {
+        assert_rejected("tunneler://ds/bmax/add2?x=1");
+        assert_rejected("tunneler://ds/bmax/add2#top");
+        assert_rejected("tunneler://user@ds/bmax/add2");
+        assert_rejected("tunneler://ds:80/bmax/add2");
+    }
+
+    #[test]
+    fn should_reject_a_short_form_without_exactly_two_segments() {
+        assert_rejected("tunneler://ds");
+        assert_rejected("tunneler://ds/bmax");
+        assert_rejected("tunneler://ds/bmax/add2/extra");
+        assert_rejected("tunneler://ds//add2");
+        assert_rejected("tunneler://ds/bmax/add2//");
+    }
+
+    #[test]
+    fn should_keep_the_long_form_for_a_name_that_ends_with_a_hash() {
+        assert_eq!(
+            parse_devslot_link("tunneler://devslot/bmax/add2"),
+            link_to("bmax", "add2")
+        );
     }
 
     fn assert_rejected(link: &str) {

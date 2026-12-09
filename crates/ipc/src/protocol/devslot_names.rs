@@ -16,6 +16,12 @@ pub const MAX_DEVSLOT_HOST_LENGTH: usize = 64;
 /// The longest instance name, in characters.
 pub const MAX_DEVSLOT_INSTANCE_LENGTH: usize = 255;
 
+/// The shortest instance code, in characters: the hash devslot starts from.
+pub const MIN_DEVSLOT_INSTANCE_CODE_LENGTH: usize = 4;
+
+/// The longest instance code, in characters.
+pub const MAX_DEVSLOT_INSTANCE_CODE_LENGTH: usize = 16;
+
 /// Why a host alias or an instance name is out of bounds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum DevslotNameProblem {
@@ -34,6 +40,15 @@ pub enum DevslotNameProblem {
     /// A character is not an ASCII letter, a digit, `.`, `_` or `-`.
     #[error("it may only contain letters, digits, `.`, `_` and `-`")]
     BadCharacter,
+    /// The code is shorter than the bound.
+    #[error("it is shorter than {min} characters")]
+    TooShort {
+        /// The shortest length allowed.
+        min: usize,
+    },
+    /// A character of the code is not a lowercase hexadecimal digit.
+    #[error("it may only contain the digits 0 to 9 and the letters a to f in lowercase")]
+    NotHexadecimal,
 }
 
 /// What the name is, to say it in the error.
@@ -41,20 +56,22 @@ pub enum DevslotNameProblem {
 enum Subject {
     Host,
     Instance,
+    InstanceCode,
 }
 
 impl fmt::Display for Subject {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
-            Self::Host => "host",
-            Self::Instance => "instance",
+            Self::Host => "host name",
+            Self::Instance => "instance name",
+            Self::InstanceCode => "instance code",
         })
     }
 }
 
-/// A host alias or an instance name that is out of bounds.
+/// A host alias, an instance name or an instance code that is out of bounds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-#[error("invalid devslot {subject} name: {problem}")]
+#[error("invalid devslot {subject}: {problem}")]
 pub struct DevslotNameError {
     subject: Subject,
     /// What is wrong with the name.
@@ -89,6 +106,28 @@ pub fn find_devslot_host_name_problem(name: &str) -> Option<DevslotNameProblem> 
 /// one alphanumeric.
 pub fn find_devslot_instance_name_problem(name: &str) -> Option<DevslotNameProblem> {
     find_problem(name, MAX_DEVSLOT_INSTANCE_LENGTH)
+}
+
+/// What is wrong with an instance code, when something is: 4 to
+/// [`MAX_DEVSLOT_INSTANCE_CODE_LENGTH`] characters of `[0-9a-f]`.
+pub fn find_devslot_instance_code_problem(code: &str) -> Option<DevslotNameProblem> {
+    if code.is_empty() {
+        return Some(DevslotNameProblem::Empty);
+    }
+    if code.len() > MAX_DEVSLOT_INSTANCE_CODE_LENGTH {
+        return Some(DevslotNameProblem::TooLong {
+            max: MAX_DEVSLOT_INSTANCE_CODE_LENGTH,
+        });
+    }
+    if !code
+        .bytes()
+        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+    {
+        return Some(DevslotNameProblem::NotHexadecimal);
+    }
+    (code.len() < MIN_DEVSLOT_INSTANCE_CODE_LENGTH).then_some(DevslotNameProblem::TooShort {
+        min: MIN_DEVSLOT_INSTANCE_CODE_LENGTH,
+    })
 }
 
 /// An SSH alias that respects the bounds of the devslot contract. It
@@ -199,6 +238,60 @@ impl fmt::Display for DevslotInstanceName {
     }
 }
 
+/// The short code of a devslot instance: the hash devslot puts at the end of
+/// the instance name. It deserializes from a string only when it is valid.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct DevslotInstanceCode(String);
+
+impl DevslotInstanceCode {
+    /// Checks `code` against the bounds.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the code is out of bounds.
+    pub fn parse(code: &str) -> Result<Self, DevslotNameError> {
+        Self::try_from(code.to_owned())
+    }
+
+    /// The code.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl TryFrom<String> for DevslotInstanceCode {
+    type Error = DevslotNameError;
+
+    fn try_from(code: String) -> Result<Self, Self::Error> {
+        match find_devslot_instance_code_problem(&code) {
+            Some(problem) => Err(DevslotNameError {
+                subject: Subject::InstanceCode,
+                problem,
+            }),
+            None => Ok(Self(code)),
+        }
+    }
+}
+
+impl From<DevslotInstanceCode> for String {
+    fn from(code: DevslotInstanceCode) -> Self {
+        code.0
+    }
+}
+
+impl AsRef<str> for DevslotInstanceCode {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for DevslotInstanceCode {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use pretty_assertions::assert_eq;
@@ -295,5 +388,60 @@ mod tests {
             DevslotHostName::parse("-x").unwrap_err().to_string(),
             "invalid devslot host name: it must start with a letter or a digit"
         );
+    }
+
+    #[test]
+    fn should_accept_a_code_of_4_and_of_16_characters() {
+        assert!(DevslotInstanceCode::parse("add2").is_ok());
+        assert!(DevslotInstanceCode::parse(&"a".repeat(16)).is_ok());
+    }
+
+    #[test]
+    fn should_refuse_a_code_of_3_characters() {
+        assert_eq!(
+            DevslotInstanceCode::parse("add").unwrap_err().problem,
+            DevslotNameProblem::TooShort { min: 4 }
+        );
+    }
+
+    #[test]
+    fn should_refuse_a_code_of_17_characters() {
+        assert_eq!(
+            DevslotInstanceCode::parse(&"a".repeat(17))
+                .unwrap_err()
+                .problem,
+            DevslotNameProblem::TooLong { max: 16 }
+        );
+    }
+
+    #[test]
+    fn should_refuse_an_empty_code() {
+        assert_eq!(
+            DevslotInstanceCode::parse("").unwrap_err().problem,
+            DevslotNameProblem::Empty
+        );
+    }
+
+    #[test]
+    fn should_refuse_a_code_with_an_uppercase_or_a_non_hexadecimal_character() {
+        let problems: Vec<_> = ["ADD2", "add2g", "add-2", "add 2"]
+            .into_iter()
+            .map(find_devslot_instance_code_problem)
+            .collect();
+
+        assert_eq!(problems, vec![Some(DevslotNameProblem::NotHexadecimal); 4]);
+    }
+
+    #[test]
+    fn should_name_the_instance_code_when_a_code_is_refused() {
+        assert_eq!(
+            DevslotInstanceCode::parse("add").unwrap_err().to_string(),
+            "invalid devslot instance code: it is shorter than 4 characters"
+        );
+    }
+
+    #[test]
+    fn should_not_deserialize_a_code_that_is_out_of_bounds() {
+        assert!(serde_json::from_str::<DevslotInstanceCode>(r#""ADD2""#).is_err());
     }
 }

@@ -19,7 +19,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::config_transfer_mapping::invalid_import_file_to_ipc;
 use super::devslot_mapping::{
-    OpenOutcome, devslot_error_to_ipc, discovery_to_payload, resync_to_dto,
+    OpenOutcome, devslot_error_to_ipc, discovery_to_payload, instance_ref_from_dto, resync_to_dto,
     resync_tunnels_from_dto, up_to_payload,
 };
 use super::launch::Launcher;
@@ -282,7 +282,7 @@ impl DaemonHandler {
         self.ensure_known_host(host).await?;
         let up = self
             .engine
-            .devslot_up(host, params.instance.as_str())
+            .devslot_up(host, instance_ref_from_dto(&params.instance))
             .await
             .map_err(engine_error_to_ipc)?;
         let opening = self.open_devslot_application(&up, params.open).await;
@@ -1424,7 +1424,9 @@ mod tests {
     fn devslot_up_request(host: &str, instance: &str, is_open_requested: bool) -> Request {
         Request::DevslotUp(DevslotUpParams {
             host: ipc::protocol::DevslotHostName::parse(host).unwrap(),
-            instance: ipc::protocol::DevslotInstanceName::parse(instance).unwrap(),
+            instance: ipc::protocol::DevslotInstanceRefDto::Name(
+                ipc::protocol::DevslotInstanceName::parse(instance).unwrap(),
+            ),
             open: is_open_requested,
         })
     }
@@ -1633,7 +1635,7 @@ mod tests {
     #[test]
     fn should_reject_the_request_when_the_instance_is_longer_than_255_characters() {
         let line = format!(
-            r#"{{"id":1,"method":"devslot.up","params":{{"host":"vega","instance":"{}","open":true}}}}"#,
+            r#"{{"id":1,"method":"devslot.up","params":{{"host":"vega","instance":{{"name":"{}"}},"open":true}}}}"#,
             "a".repeat(256)
         );
 

@@ -31,13 +31,15 @@ pub use devslot::{
     DevslotStaleActionDto, DevslotStaleDto, DevslotStaleReasonDto, DevslotWarningDto,
 };
 pub use devslot_names::{
-    DevslotHostName, DevslotInstanceName, DevslotNameError, DevslotNameProblem,
-    MAX_DEVSLOT_HOST_LENGTH, MAX_DEVSLOT_INSTANCE_LENGTH, find_devslot_host_name_problem,
-    find_devslot_instance_name_problem,
+    DevslotHostName, DevslotInstanceCode, DevslotInstanceName, DevslotNameError,
+    DevslotNameProblem, MAX_DEVSLOT_HOST_LENGTH, MAX_DEVSLOT_INSTANCE_CODE_LENGTH,
+    MAX_DEVSLOT_INSTANCE_LENGTH, MIN_DEVSLOT_INSTANCE_CODE_LENGTH, find_devslot_host_name_problem,
+    find_devslot_instance_code_problem, find_devslot_instance_name_problem,
 };
 pub use devslot_up::{
-    DevslotFailedPortDto, DevslotLinkDto, DevslotRemovedRouteDto, DevslotSkipReasonDto,
-    DevslotSkippedPortDto, DevslotUpParams, DevslotUpPortDto, DevslotUpResultDto,
+    DevslotFailedPortDto, DevslotInstanceRefDto, DevslotLinkDto, DevslotRemovedRouteDto,
+    DevslotSkipReasonDto, DevslotSkippedPortDto, DevslotUpParams, DevslotUpPortDto,
+    DevslotUpResultDto,
 };
 pub use dto::DevslotStalePolicyDto;
 pub use dto::{

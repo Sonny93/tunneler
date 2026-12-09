@@ -6,9 +6,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use engine::{
-    DevslotAppCheck, DevslotError, DevslotOrigin, DevslotPortStatus, DevslotResyncTunnel,
-    DevslotStaleAction, DevslotStaleReason, Engine, EngineDependencies, EngineOptions, NewTunnel,
-    OpenOptions, PresetPlatform, Store, SystemClock, TunnelId, TunnelKind,
+    DevslotAppCheck, DevslotError, DevslotInstanceRef, DevslotOrigin, DevslotPortStatus,
+    DevslotResyncTunnel, DevslotStaleAction, DevslotStaleReason, Engine, EngineDependencies,
+    EngineOptions, NewTunnel, OpenOptions, PresetPlatform, Store, SystemClock, TunnelId,
+    TunnelKind,
 };
 use russh::keys::Algorithm;
 use support::{
@@ -799,6 +800,95 @@ async fn should_refuse_a_listing_when_it_holds_more_instances_than_the_cap() {
 }
 
 const INSTANCE: &str = "links-a";
+
+fn by_name(name: &str) -> DevslotInstanceRef {
+    DevslotInstanceRef::Name(name.to_owned())
+}
+
+fn by_code(code: &str) -> DevslotInstanceRef {
+    DevslotInstanceRef::Code(code.to_owned())
+}
+
+async fn start_with_instances(ports: &UpPorts, names: &[&str]) -> Harness {
+    let entries: Vec<String> = names
+        .iter()
+        .map(|name| instance_entry(name, ports))
+        .collect();
+    start(Some(ok_script(&listing_of(&entries))), "").await
+}
+
+#[tokio::test]
+async fn should_open_the_only_instance_that_ends_with_the_code_and_report_its_full_name() {
+    let ports = up_ports().await;
+    let harness = start_with_instances(&ports, &["web-shop-098a", "docs-5c1e"]).await;
+
+    let outcome = harness
+        .engine
+        .devslot_up(support::ALIAS, by_code("098a"))
+        .await
+        .unwrap();
+
+    assert_eq!(outcome.instance, "web-shop-098a");
+    assert!(outcome.app_tunnel.is_some());
+}
+
+#[tokio::test]
+async fn should_report_no_instance_when_none_ends_with_the_code() {
+    let ports = up_ports().await;
+    let harness = start_with_instances(&ports, &["web-shop-098a"]).await;
+    let before = tunnel_ids(&harness);
+
+    let error = harness
+        .engine
+        .devslot_up(support::ALIAS, by_code("ffff"))
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(&error, engine::EngineError::Devslot(DevslotError::InstanceCodeNotFound { host, code }) if host == support::ALIAS && code == "ffff"),
+        "{error:?}"
+    );
+    assert_eq!(tunnel_ids(&harness), before);
+}
+
+#[tokio::test]
+async fn should_name_the_instances_and_open_none_when_several_end_with_the_code() {
+    let ports = up_ports().await;
+    let harness = start_with_instances(&ports, &["web-shop-098a", "docs-098a", "api-5c1e"]).await;
+    let before = tunnel_ids(&harness);
+
+    let error = harness
+        .engine
+        .devslot_up(support::ALIAS, by_code("098a"))
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(&error, engine::EngineError::Devslot(DevslotError::InstanceCodeAmbiguous { code, names, .. }) if code == "098a" && names == &["web-shop-098a", "docs-098a"]),
+        "{error:?}"
+    );
+    assert_eq!(tunnel_ids(&harness), before);
+}
+
+#[tokio::test]
+async fn should_not_match_a_name_that_only_contains_the_code() {
+    let ports = up_ports().await;
+    let harness = start_with_instances(&ports, &["abc-add2x", "add2", "xadd2-1111"]).await;
+
+    let error = harness
+        .engine
+        .devslot_up(support::ALIAS, by_code("add2"))
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(
+            &error,
+            engine::EngineError::Devslot(DevslotError::InstanceCodeNotFound { .. })
+        ),
+        "{error:?}"
+    );
+}
 const OTHER_INSTANCE: &str = "links-b";
 const DELETE_STALE: &str = "devslot_stale = \"delete\"\n";
 
@@ -864,7 +954,7 @@ async fn should_start_the_web_port_as_a_temporary_tunnel_with_the_origin_when_th
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -903,7 +993,7 @@ async fn should_not_tunnel_the_service_port_when_the_instance_is_opened() {
 
     harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -924,7 +1014,7 @@ async fn should_wait_until_the_tunnel_is_active_and_name_it_as_the_app_tunnel() 
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -950,7 +1040,7 @@ async fn should_report_the_instance_as_not_found_when_the_host_does_not_list_it(
 
     let error = harness
         .engine
-        .devslot_up(support::ALIAS, "links-zzz")
+        .devslot_up(support::ALIAS, by_name("links-zzz"))
         .await
         .unwrap_err();
 
@@ -973,7 +1063,7 @@ async fn should_remove_nothing_when_the_instance_is_not_found_even_with_the_dele
 
     harness
         .engine
-        .devslot_up(support::ALIAS, "links-zzz")
+        .devslot_up(support::ALIAS, by_name("links-zzz"))
         .await
         .unwrap_err();
 
@@ -990,13 +1080,13 @@ async fn should_create_nothing_and_report_the_port_as_existing_when_the_instance
     let harness = start_with_instance(&ports, "").await;
     let first = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
     let second = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1017,7 +1107,7 @@ async fn should_start_a_stopped_tunnel_again_when_the_instance_is_opened_again()
     let harness = start_with_instance(&ports, "").await;
     let first = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
     let saved = first.app_tunnel.unwrap();
@@ -1026,7 +1116,7 @@ async fn should_start_a_stopped_tunnel_again_when_the_instance_is_opened_again()
 
     let second = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1046,8 +1136,8 @@ async fn should_create_each_tunnel_once_when_two_calls_run_at_the_same_time() {
     let harness = start_with_instance(&ports, "").await;
 
     let (first, second) = tokio::join!(
-        harness.engine.devslot_up(support::ALIAS, INSTANCE),
-        harness.engine.devslot_up(support::ALIAS, INSTANCE)
+        harness.engine.devslot_up(support::ALIAS, by_name(INSTANCE)),
+        harness.engine.devslot_up(support::ALIAS, by_name(INSTANCE))
     );
     let (first, second) = (first.unwrap(), second.unwrap());
 
@@ -1076,7 +1166,7 @@ async fn should_remove_a_stale_temporary_route_and_report_it_when_the_instance_i
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1118,7 +1208,7 @@ async fn should_remove_a_saved_route_whose_port_is_gone_when_the_policy_is_delet
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1151,7 +1241,7 @@ async fn should_keep_a_saved_route_that_needs_a_question_and_skip_its_port_when_
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1214,7 +1304,7 @@ async fn should_keep_the_routes_of_other_hosts_and_plain_tunnels_when_it_removes
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1238,7 +1328,7 @@ async fn should_save_the_tunnel_with_the_devslot_and_project_tags_when_the_host_
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1278,7 +1368,7 @@ async fn should_listen_on_another_port_when_a_stopped_tunnel_of_another_host_lis
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1304,7 +1394,7 @@ async fn should_skip_a_port_below_1024_and_start_nothing_when_the_web_port_is_pr
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1333,7 +1423,7 @@ async fn should_open_only_the_asked_instance_when_the_host_lists_several() {
 
     harness
         .engine
-        .devslot_up(support::ALIAS, OTHER_INSTANCE)
+        .devslot_up(support::ALIAS, by_name(OTHER_INSTANCE))
         .await
         .unwrap();
 
@@ -1358,7 +1448,7 @@ async fn should_flag_the_app_port_as_shared_when_another_instance_lists_it() {
 
     let outcome = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1376,7 +1466,7 @@ async fn should_report_the_listing_failure_without_creating_anything_when_the_ho
 
     let error = harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap_err();
 
@@ -1420,9 +1510,9 @@ async fn release_once_received(harness: &Harness, gate: &Semaphore) {
 
 async fn open_concurrently(harness: &Harness, gate: &Semaphore) -> [UpOutcome; CALLERS] {
     let (first, second, third, ()) = tokio::join!(
-        harness.engine.devslot_up(support::ALIAS, INSTANCE),
-        harness.engine.devslot_up(support::ALIAS, INSTANCE),
-        harness.engine.devslot_up(support::ALIAS, INSTANCE),
+        harness.engine.devslot_up(support::ALIAS, by_name(INSTANCE)),
+        harness.engine.devslot_up(support::ALIAS, by_name(INSTANCE)),
+        harness.engine.devslot_up(support::ALIAS, by_name(INSTANCE)),
         release_once_received(harness, gate)
     );
     [first, second, third]
@@ -1484,12 +1574,12 @@ async fn should_run_a_new_listing_when_the_previous_one_has_ended() {
 
     harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
     harness
         .engine
-        .devslot_up(support::ALIAS, INSTANCE)
+        .devslot_up(support::ALIAS, by_name(INSTANCE))
         .await
         .unwrap();
 
@@ -1503,14 +1593,14 @@ async fn should_finish_the_listing_for_the_others_when_the_first_caller_goes_awa
     let (harness, gate) = start_gated(ok_script(&listing), 0).await;
     let first = tokio::spawn({
         let engine = harness.engine.clone();
-        async move { engine.devslot_up(support::ALIAS, INSTANCE).await }
+        async move { engine.devslot_up(support::ALIAS, by_name(INSTANCE)).await }
     });
     wait_for_commands(&harness, 1).await;
     first.abort();
     let _ = first.await;
 
     let (second, ()) = tokio::join!(
-        harness.engine.devslot_up(support::ALIAS, INSTANCE),
+        harness.engine.devslot_up(support::ALIAS, by_name(INSTANCE)),
         release_once_received(&harness, &gate)
     );
 

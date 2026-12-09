@@ -2,6 +2,8 @@ import { Trans, useLingui } from '@lingui/react/macro';
 import { Button, ModalFooter } from '@minimalstuff/ui';
 import { useEffect, useRef, type RefObject } from 'react';
 
+import type { DevslotInstanceRefDto } from '#/daemon/protocol';
+import { describeInstanceRef } from '#/devslot_link/describe_instance_ref';
 import { useActivationDelay } from '#/devslot_link/use_activation_delay';
 import {
 	useOpenDevslotInstance,
@@ -12,7 +14,7 @@ import { useUiStore } from '#/state/ui_store';
 type DevslotLinkConfirmContentProps = {
 	requestId: number;
 	host: string;
-	instance: string;
+	instance: DevslotInstanceRefDto;
 	/** Attached to "Cancel", the safe default: the modal focuses it when it opens. */
 	cancelButtonRef: RefObject<HTMLButtonElement | null>;
 };
@@ -38,16 +40,25 @@ function Failure({ phase }: Readonly<{ phase: FailedPhase }>) {
 function Question({
 	host,
 	instance,
-}: Readonly<{ host: string; instance: string }>) {
+}: Readonly<{ host: string; instance: DevslotInstanceRefDto }>) {
 	const { t } = useLingui();
 
 	return (
 		<div className="flex flex-col gap-2">
 			<p className="m-0">
-				<Trans>
-					A link asks Tunneler to open the instance <strong>{instance}</strong>{' '}
-					on the host <strong>{host}</strong>.
-				</Trans>
+				{'name' in instance ? (
+					<Trans>
+						A link asks Tunneler to open the instance{' '}
+						<strong>{instance.name}</strong> on the host <strong>{host}</strong>
+						.
+					</Trans>
+				) : (
+					<Trans>
+						A link asks Tunneler to open the instance whose name ends with{' '}
+						<strong>{instance.code}</strong> on the host <strong>{host}</strong>
+						. The full name is only known once connected.
+					</Trans>
+				)}
 			</p>
 			<p className="m-0">
 				<Trans>
@@ -69,7 +80,8 @@ export function DevslotLinkConfirmContent({
 	instance,
 	cancelButtonRef,
 }: Readonly<DevslotLinkConfirmContentProps>) {
-	const { t } = useLingui();
+	const { t, i18n } = useLingui();
+	const instanceLabel = describeInstanceRef(instance, i18n);
 	const { phase, open } = useOpenDevslotInstance({
 		requestId,
 		host,
@@ -92,7 +104,7 @@ export function DevslotLinkConfirmContent({
 		<>
 			<div aria-busy={isRunning}>
 				<output className="block">
-					{isRunning ? t`Opening ${instance} on ${host}…` : ''}
+					{isRunning ? t`Opening ${instanceLabel} on ${host}…` : ''}
 				</output>
 				{phase.kind === 'failed' ? (
 					<Failure phase={phase} />

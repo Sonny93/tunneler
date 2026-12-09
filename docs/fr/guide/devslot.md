@@ -27,6 +27,8 @@ tunneler devslot vega web-shop-098a
 
 `vega` est l'alias de l'hôte dans votre `ssh_config`, tel que cet ordinateur le connaît. `web-shop-098a` est le nom de l'instance tel que `ds ls` l'affiche : une copie principale ou un worktree. Le lien a la forme `tunneler://devslot/vega/web-shop-098a`. Chaque segment est fait de lettres, de chiffres, de `.`, `_` et `-`, commence par une lettre ou un chiffre, et compte au plus 64 caractères (hôte) et 255 (instance). La commande et ses options sont dans la [référence de la ligne de commande](../reference/cli#tunneler-devslot-hote-instance).
 
+La forme courte est `tunneler://ds/vega/098a` : le dernier segment est seulement le hash hexadécimal qui termine le nom de l'instance (4 à 16 caractères minuscules `0-9a-f`, la partie après le dernier `-`). Tunneler le résout sur l'hôte après votre confirmation, sur le même listing `ds ls`. Si aucune instance ne se termine par ce hash, ou si plusieurs le font, rien n'est ouvert et l'erreur indique ce qui a été trouvé (dans le second cas, les instances, pour que vous puissiez utiliser le lien long de celle voulue). La confirmation affiche le hash, car le nom complet n'est connu qu'une fois connecté ; le résultat affiche le nom complet. La forme longue continue de fonctionner.
+
 Quand la configuration devslot du serveur contient `[tunneler] host = "<alias>"`, `ds info` affiche cette commande et ce lien à côté de l'URL de prévisualisation. Le serveur n'affiche que du texte : rien ne se passe sur votre ordinateur tant que vous n'avez pas lancé la commande ou cliqué sur le lien.
 
 ### Ce que ça fait

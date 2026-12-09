@@ -45,7 +45,7 @@ export function buildDevslotLinkModalRequest(
 		return buildProblemRequest(
 			id,
 			i18n._(
-				msg`This is not a valid Tunneler devslot link. A devslot link looks like tunneler://devslot/host/instance, with an SSH host of your configuration and the name of a devslot instance.`
+				msg`This is not a valid Tunneler devslot link. A devslot link looks like tunneler://ds/host/hash or tunneler://devslot/host/instance, with an SSH host of your configuration and the end (hexadecimal) or the full name of a devslot instance.`
 			),
 			i18n
 		);

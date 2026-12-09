@@ -23,7 +23,9 @@ mod up_plan;
 pub use analysis::{DevslotStaleAction, DevslotStaleReason, DevslotStaleTunnel};
 pub(crate) use analysis::{KnownTunnel, assign_port_statuses, find_stale_tunnels};
 pub(crate) use command::{DEFAULT_PROGRAM, build_listing_command};
-pub use discovery::{DevslotDiscovery, DevslotError, DevslotResync, DevslotResyncTunnel};
+pub use discovery::{
+    DevslotDiscovery, DevslotError, DevslotInstanceRef, DevslotResync, DevslotResyncTunnel,
+};
 pub use listing::{DevslotInstance, DevslotPort, DevslotPortStatus, DevslotWarning};
 pub(crate) use local_ports::{BindProbe, assign_local_ports};
 pub use origin::DevslotOrigin;
