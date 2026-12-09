@@ -23,6 +23,16 @@ pub const DEVSLOT_APP_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
 
 const WAIT_ENDED_MESSAGE: &str = "waiting for the tunnel ended unexpectedly";
 
+/// Which stale tunnels the opening may remove.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum StaleRemoval {
+    /// What `devslot_stale` says: temporary tunnels, and saved ones when
+    /// the setting is `delete`.
+    BySetting,
+    /// Temporary tunnels only: a saved tunnel is left for the user to review.
+    TemporaryOnly,
+}
+
 /// What the locked part of the opening decided and did.
 struct Applied {
     host: String,
@@ -66,9 +76,34 @@ impl Engine {
         host: &str,
         instance: DevslotInstanceRef,
     ) -> Result<DevslotUp, EngineError> {
+        self.open_devslot_instance(host, instance, StaleRemoval::BySetting)
+            .await
+    }
+
+    /// Opens one devslot instance like [`devslot_up`](Self::devslot_up), for
+    /// a link that nobody confirmed: it never removes a saved tunnel, stale
+    /// or not. A stale saved tunnel is kept and counted in `needs_review`,
+    /// whatever `devslot_stale` says.
+    pub async fn devslot_up_unattended(
+        &self,
+        host: &str,
+        instance: DevslotInstanceRef,
+    ) -> Result<DevslotUp, EngineError> {
+        self.open_devslot_instance(host, instance, StaleRemoval::TemporaryOnly)
+            .await
+    }
+
+    async fn open_devslot_instance(
+        &self,
+        host: &str,
+        instance: DevslotInstanceRef,
+        removal: StaleRemoval,
+    ) -> Result<DevslotUp, EngineError> {
         self.ensure_running()?;
         let listing = self.inner.list_devslot(host).await?;
-        let applied = self.apply_devslot_up(host, instance, listing).await?;
+        let applied = self
+            .apply_devslot_up(host, instance, listing, removal)
+            .await?;
         Ok(self.wait_for_devslot_up(applied).await)
     }
 
@@ -95,12 +130,13 @@ impl Engine {
         host: &str,
         instance: DevslotInstanceRef,
         listing: RemoteDevslotListing,
+        removal: StaleRemoval,
     ) -> Result<Applied, EngineError> {
         let engine = self.clone();
         let host = host.to_owned();
         tokio::spawn(async move {
             engine
-                .apply_devslot_up_locked(&host, &instance, &listing)
+                .apply_devslot_up_locked(&host, &instance, &listing, removal)
                 .await
         })
         .await
@@ -112,13 +148,14 @@ impl Engine {
         host: &str,
         instance: &DevslotInstanceRef,
         listing: &RemoteDevslotListing,
+        removal: StaleRemoval,
     ) -> Result<Applied, EngineError> {
         let _exclusive = self.inner.devslot_up_lock.lock().await;
         self.ensure_running()?;
         let first = self.inner.analyse_devslot(host, listing).await;
         let name = find_instance(host, instance, &first)?.name.clone();
         let resolved = DevslotInstanceRef::Name(name.clone());
-        let removed = self.remove_stale_routes(host, &first).await?;
+        let removed = self.remove_stale_routes(host, &first, removal).await?;
         let analysis = if removed.is_empty() {
             first
         } else {
@@ -153,11 +190,13 @@ impl Engine {
         &self,
         host: &str,
         analysis: &DevslotAnalysis,
+        removal: StaleRemoval,
     ) -> Result<Vec<DevslotRemovedRoute>, EngineError> {
         let stale = &analysis.discovery.stale;
         let requested: Vec<DevslotResyncTunnel> = stale
             .iter()
             .filter(|tunnel| tunnel.action == DevslotStaleAction::Remove)
+            .filter(|tunnel| removal == StaleRemoval::BySetting || tunnel.is_temporary)
             .map(|tunnel| DevslotResyncTunnel {
                 definition: tunnel.definition.clone(),
                 is_temporary: tunnel.is_temporary,
@@ -228,6 +267,7 @@ impl Engine {
             existing,
             mut failed,
         } = applied;
+        let created: Vec<TunnelId> = started.iter().map(|port| port.tunnel_id).collect();
         let tunneled: Vec<DevslotUpPort> = started.iter().chain(&existing).copied().collect();
         let outcomes = self.wait_for_tunnels(&tunneled).await;
         let (ready, not_ready) = split_by_outcome(&tunneled, outcomes);
@@ -249,6 +289,7 @@ impl Engine {
             failed,
             removed,
             needs_review,
+            created,
             app_tunnel,
             app_url,
             is_app_port_shared: plan.is_app_port_shared,

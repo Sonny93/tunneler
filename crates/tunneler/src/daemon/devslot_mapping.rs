@@ -210,6 +210,7 @@ fn up_to_dto(up: &DevslotUp, opening: OpenOutcome) -> DevslotUpResultDto {
             .map(removed_route_to_dto)
             .collect(),
         needs_review: u32::try_from(up.needs_review).unwrap_or(u32::MAX),
+        created_tunnel_ids: up.created.iter().map(ToString::to_string).collect(),
         app_url: up.app_url.clone(),
         app_port_shared: up.is_app_port_shared,
         app_not_answering: is_app_not_answering,
@@ -508,6 +509,7 @@ mod tests {
             }],
             removed,
             needs_review: 2,
+            created: Vec::new(),
             app_tunnel: None,
             app_url: Some("http://web-shop-098a.localhost:20050".to_owned()),
             is_app_port_shared: true,

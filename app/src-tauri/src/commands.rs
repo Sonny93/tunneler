@@ -4,11 +4,11 @@ use ipc::protocol::{
     AvailableOpenerDto, ConfigExportParams, ConfigExportResult, ConfigImportApplyParams,
     ConfigImportParams, ConfigImportPlanDto, ConfigImportReportDto, DeleteTagResult,
     DevslotDiscoveryDto, DevslotHostName, DevslotInstanceRefDto, DevslotLinkDto,
-    DevslotResyncResultDto, DevslotResyncTunnelDto, DevslotUpResultDto, ForgetSecretsResult,
-    HostKeyDecisionDto, ImportClassifyResult, ImportPreviewDto, ImportRouteDto, LogEntryDto,
-    OpenTunnelResult, OpenerSpecDto, RememberDto, ResolvedHostDto, SettingsDto, SnapshotDto,
-    SoundEventDto, StandbySoundDto, TargetHealthDto, TemporaryTunnelSpecDto, TunnelDefinitionDto,
-    TunnelDto, TunnelSpecDto, X11ProbeDto,
+    DevslotOpenLinkResultDto, DevslotResyncResultDto, DevslotResyncTunnelDto, DevslotUpResultDto,
+    ForgetSecretsResult, HostKeyDecisionDto, ImportClassifyResult, ImportPreviewDto,
+    ImportRouteDto, LogEntryDto, OpenTunnelResult, OpenerSpecDto, RememberDto, ResolvedHostDto,
+    SettingsDto, SnapshotDto, SoundEventDto, StandbySoundDto, TargetHealthDto,
+    TemporaryTunnelSpecDto, TunnelDefinitionDto, TunnelDto, TunnelSpecDto, X11ProbeDto,
 };
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -94,6 +94,35 @@ pub async fn devslot_up(
     open: bool,
 ) -> CommandResult<DevslotUpResultDto> {
     Ok(state.client()?.devslot_up(host, instance, open).await?)
+}
+
+/// Opens the instance of a link when the daemon trusts its host and the limit
+/// allows it; otherwise answers why the user must confirm.
+#[tauri::command]
+pub async fn open_devslot_link(
+    state: State<'_, BridgeState>,
+    host: DevslotHostName,
+    instance: DevslotInstanceRefDto,
+) -> CommandResult<DevslotOpenLinkResultDto> {
+    Ok(state.client()?.devslot_open_link(host, instance).await?)
+}
+
+/// Opens the links to this host without asking from now on.
+#[tauri::command]
+pub async fn trust_devslot_host(
+    state: State<'_, BridgeState>,
+    host: DevslotHostName,
+) -> CommandResult<()> {
+    Ok(state.client()?.devslot_trust_host(host).await?)
+}
+
+/// Asks again before opening the links to this host.
+#[tauri::command]
+pub async fn untrust_devslot_host(
+    state: State<'_, BridgeState>,
+    host: DevslotHostName,
+) -> CommandResult<()> {
+    Ok(state.client()?.devslot_untrust_host(host).await?)
 }
 
 /// The link the app was started with, once: the next call answers nothing.

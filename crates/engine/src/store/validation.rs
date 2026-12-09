@@ -834,6 +834,23 @@ fn validate_launchers(launchers: &[X11Launcher]) -> Vec<ValidationError> {
 
 const OPENER_PLACEHOLDERS: [&str; 3] = ["{host}", "{port}", "{url}"];
 
+/// The longest `ssh_config` alias a devslot link may name.
+const MAX_DEVSLOT_HOST_ALIAS_LENGTH: usize = 64;
+
+/// Whether `alias` is within the bounds of a devslot link host: 1 to 64
+/// characters of `[A-Za-z0-9._-]`, the first one alphanumeric.
+pub(crate) fn is_devslot_host_alias(alias: &str) -> bool {
+    let mut characters = alias.chars();
+    let starts_cleanly = characters
+        .next()
+        .is_some_and(|first| first.is_ascii_alphanumeric());
+    starts_cleanly
+        && alias.len() <= MAX_DEVSLOT_HOST_ALIAS_LENGTH
+        && alias
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || "._-".contains(character))
+}
+
 /// Checks the rules of a list of openers.
 pub(crate) fn validate_openers(openers: &[Opener]) -> Vec<ValidationError> {
     let mut errors = Vec::new();

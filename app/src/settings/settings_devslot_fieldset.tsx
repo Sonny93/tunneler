@@ -5,6 +5,7 @@ import type { DevslotStalePolicyDto } from '#/daemon/protocol';
 import type { SettingsToggleField } from '#/settings/settings_field_specs';
 import type { SettingsFormValues } from '#/settings/settings_form_values';
 import { SettingsSwitch } from '#/settings/settings_switch';
+import { SettingsTrustedHosts } from '#/settings/settings_trusted_hosts';
 
 type SettingsDevslotFieldsetProps = {
 	values: SettingsFormValues;
@@ -47,6 +48,7 @@ export function SettingsDevslotFieldset({
 				value={values.devslotStale}
 				onChange={handleStaleChange}
 			/>
+			<SettingsTrustedHosts />
 		</fieldset>
 	);
 }

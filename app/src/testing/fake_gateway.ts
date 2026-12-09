@@ -115,6 +115,11 @@ export function createFakeGateway(
 				})
 			)
 		),
+		openDevslotLink: vi.fn(() =>
+			Promise.resolve({ kind: 'needsConfirmation', reason: 'untrusted' })
+		),
+		trustDevslotHost: vi.fn(() => Promise.resolve()),
+		untrustDevslotHost: vi.fn(() => Promise.resolve()),
 		takeLaunchLink: vi.fn(() => Promise.resolve(null)),
 		openTunnel: vi.fn(() =>
 			Promise.resolve({ target: 'http://localhost:3333/' })

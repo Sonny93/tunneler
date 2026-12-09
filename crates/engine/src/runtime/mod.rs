@@ -10,6 +10,7 @@ mod counting_stream;
 mod definition_diff;
 mod devslot_listing;
 mod devslot_service;
+mod devslot_trust;
 mod devslot_up;
 mod dynamic_forward;
 mod engine;

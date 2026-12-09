@@ -716,6 +716,11 @@ pub struct SnapshotDto {
     /// presets they do not replace.
     #[serde(default)]
     pub openers: Vec<AvailableOpenerDto>,
+    /// The hosts whose devslot links open without a confirmation. Changed
+    /// only by `devslot.trust_host` and `devslot.untrust_host`, never by
+    /// `settings.update`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub devslot_trusted_hosts: Vec<String>,
 }
 
 /// One question of a keyboard-interactive exchange.

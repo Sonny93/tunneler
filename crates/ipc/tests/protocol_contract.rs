@@ -6,28 +6,29 @@ use ipc::protocol::{
     AdoptResult, AvailableOpenerDto, CheckTargetResult, ClientKind, ConfigExportParams,
     ConfigImportApplyParams, ConfigImportParams, ConfigInvalidEvent, CredentialAnswer,
     CredentialRequestDto, CredentialRequestEvent, CredentialResponseParams, DaemonPathsResult,
-    DefaultOpenerDto, DeleteTagResult, DevslotDiscoveryDto, DevslotFailedPortDto, DevslotHostName,
-    DevslotInstanceCode, DevslotInstanceDto, DevslotInstanceName, DevslotInstanceRefDto,
-    DevslotLinkDto, DevslotOriginDto, DevslotPortDto, DevslotPortStatusDto, DevslotRemovedRouteDto,
-    DevslotResyncParams, DevslotResyncResultDto, DevslotResyncTunnelDto, DevslotSkipReasonDto,
-    DevslotSkippedPortDto, DevslotStaleActionDto, DevslotStaleDto, DevslotStalePolicyDto,
-    DevslotStaleReasonDto, DevslotUpParams, DevslotUpPortDto, DevslotUpResultDto,
-    DevslotWarningDto, ErrorCode, EventMessage, ExternalForwardDto, ExternalProcessDto,
-    ExternalsChangedEvent, FailureReasonDto, ForgetSecretsResult, Hello, HostKeyAlertReasonDto,
-    HostKeyDecisionDto, HostKeyRequestEvent, HostKeyResponseParams, HostOptionDto, HostParams,
-    HostsResult, ImportCandidateDto, ImportClassifyParams, ImportPreviewDto, ImportRouteDto,
-    ImportScriptParams, ImportWarningDto, IpcError, LogEntryDto, LogLevelDto,
-    MAX_IMPORT_SCRIPT_BYTES, MAX_LINE_BYTES, METHOD_NAMES, MetricsDto, OpenDefaultDto, OpenHostDto,
-    OpenOptionsDto, OpenSchemeDto, OpenTunnelParams, OpenTunnelResult, OpenerSourceDto,
-    OpenerSpecDto, OpenersResult, PROTOCOL_VERSION, PortOwnerDto, ProcessParams, PromptDto,
-    PromptResolvedEvent, QuitParams, RememberDto, RenameTagResult, Request, RequestEnvelope,
-    ResolvedHostDto, ResponsePayload, Secret, ServerFrame, SettingsDto, SettingsUpdateParams,
-    ShowRequestedEvent, SnapshotDto, TagParams, TagRenameParams, TargetHealthDto,
-    TemporaryTunnelSpecDto, TrayChangedEvent, TrayStatusDto, TunnelChangedEvent,
-    TunnelDefinitionDto, TunnelDto, TunnelIdParams, TunnelKindDto, TunnelLogEvent,
-    TunnelMetricsEvent, TunnelSpecDto, TunnelStateDto, UiClaimParams, UiClaimResult, X11AnchorDto,
-    X11ChangedEvent, X11HostParams, X11LaunchParams, X11LauncherDto, X11ProbeDto,
-    X11ServerStartDto, X11StateDto, encode_event, encode_response,
+    DefaultOpenerDto, DeleteTagResult, DevslotConfirmationReasonDto, DevslotDiscoveryDto,
+    DevslotFailedPortDto, DevslotHostName, DevslotInstanceCode, DevslotInstanceDto,
+    DevslotInstanceName, DevslotInstanceRefDto, DevslotLinkDto, DevslotOpenLinkParams,
+    DevslotOpenLinkResultDto, DevslotOriginDto, DevslotPortDto, DevslotPortStatusDto,
+    DevslotRemovedRouteDto, DevslotResyncParams, DevslotResyncResultDto, DevslotResyncTunnelDto,
+    DevslotSkipReasonDto, DevslotSkippedPortDto, DevslotStaleActionDto, DevslotStaleDto,
+    DevslotStalePolicyDto, DevslotStaleReasonDto, DevslotTrustParams, DevslotUpParams,
+    DevslotUpPortDto, DevslotUpResultDto, DevslotWarningDto, ErrorCode, EventMessage,
+    ExternalForwardDto, ExternalProcessDto, ExternalsChangedEvent, FailureReasonDto,
+    ForgetSecretsResult, Hello, HostKeyAlertReasonDto, HostKeyDecisionDto, HostKeyRequestEvent,
+    HostKeyResponseParams, HostOptionDto, HostParams, HostsResult, ImportCandidateDto,
+    ImportClassifyParams, ImportPreviewDto, ImportRouteDto, ImportScriptParams, ImportWarningDto,
+    IpcError, LogEntryDto, LogLevelDto, MAX_IMPORT_SCRIPT_BYTES, MAX_LINE_BYTES, METHOD_NAMES,
+    MetricsDto, OpenDefaultDto, OpenHostDto, OpenOptionsDto, OpenSchemeDto, OpenTunnelParams,
+    OpenTunnelResult, OpenerSourceDto, OpenerSpecDto, OpenersResult, PROTOCOL_VERSION,
+    PortOwnerDto, ProcessParams, PromptDto, PromptResolvedEvent, QuitParams, RememberDto,
+    RenameTagResult, Request, RequestEnvelope, ResolvedHostDto, ResponsePayload, Secret,
+    ServerFrame, SettingsDto, SettingsUpdateParams, ShowRequestedEvent, SnapshotDto, TagParams,
+    TagRenameParams, TargetHealthDto, TemporaryTunnelSpecDto, TrayChangedEvent, TrayStatusDto,
+    TunnelChangedEvent, TunnelDefinitionDto, TunnelDto, TunnelIdParams, TunnelKindDto,
+    TunnelLogEvent, TunnelMetricsEvent, TunnelSpecDto, TunnelStateDto, UiClaimParams,
+    UiClaimResult, X11AnchorDto, X11ChangedEvent, X11HostParams, X11LaunchParams, X11LauncherDto,
+    X11ProbeDto, X11ServerStartDto, X11StateDto, encode_event, encode_response,
 };
 use pretty_assertions::assert_eq;
 use serde_json::{Value, json};
@@ -281,6 +282,7 @@ fn devslot_up_result() -> DevslotUpResultDto {
             is_temporary: true,
         }],
         needs_review: 2,
+        created_tunnel_ids: vec![TUNNEL_ID.to_owned()],
         app_url: Some("http://web-shop-098a.localhost:20050".to_owned()),
         app_port_shared: true,
         app_not_answering: false,
@@ -462,6 +464,12 @@ fn every_request() -> Vec<Request> {
         }),
         Request::DevslotResync(devslot_resync()),
         Request::DevslotUp(devslot_up_params()),
+        Request::DevslotOpenLink(DevslotOpenLinkParams {
+            host: host_name(),
+            instance: instance_ref(),
+        }),
+        Request::DevslotTrustHost(DevslotTrustParams { host: host_name() }),
+        Request::DevslotUntrustHost(DevslotTrustParams { host: host_name() }),
     ]
     .into_iter()
     .chain(config_transfer_requests())
@@ -1552,6 +1560,7 @@ fn should_serialize_a_snapshot_response_as_documented() {
         x11_anchors: Vec::new(),
         x11_launchers: Vec::new(),
         x11_host_displays: BTreeMap::new(),
+        devslot_trusted_hosts: Vec::new(),
         openers: Vec::new(),
     };
 
@@ -1600,6 +1609,7 @@ fn should_deserialize_a_snapshot_without_tray_as_disabled() {
         x11_anchors: Vec::new(),
         x11_launchers: Vec::new(),
         x11_host_displays: BTreeMap::new(),
+        devslot_trusted_hosts: Vec::new(),
         openers: Vec::new(),
     });
     snapshot.as_object_mut().unwrap().remove("tray");
@@ -2062,6 +2072,7 @@ fn should_serialize_a_snapshot_with_its_externals() {
         x11_anchors: Vec::new(),
         x11_launchers: Vec::new(),
         x11_host_displays: BTreeMap::new(),
+        devslot_trusted_hosts: Vec::new(),
         openers: Vec::new(),
     };
 
@@ -2089,6 +2100,7 @@ fn should_deserialize_a_snapshot_without_externals_as_empty() {
         x11_anchors: Vec::new(),
         x11_launchers: Vec::new(),
         x11_host_displays: BTreeMap::new(),
+        devslot_trusted_hosts: Vec::new(),
         openers: Vec::new(),
     });
     snapshot.as_object_mut().unwrap().remove("externals");
@@ -2173,8 +2185,8 @@ fn should_serialize_the_new_error_codes_as_documented() {
 }
 
 #[test]
-fn should_list_forty_eight_methods() {
-    assert_eq!(METHOD_NAMES.len(), 48);
+fn should_list_fifty_one_methods() {
+    assert_eq!(METHOD_NAMES.len(), 51);
 }
 
 #[test]
@@ -2365,6 +2377,7 @@ fn should_serialize_a_devslot_up_result_as_documented() {
             "appUrl": "http://web-shop-098a.localhost:20050",
             "appPortShared": true,
             "appNotAnswering": false,
+            "createdTunnelIds": [TUNNEL_ID],
             "opened": "http://web-shop-098a.localhost:30050/"
         })
     );
@@ -2493,6 +2506,7 @@ fn should_serialize_a_snapshot_with_its_x11_anchors_and_launchers() {
         x11_anchors: vec![x11_anchor()],
         x11_launchers: vec![x11_launcher()],
         x11_host_displays: BTreeMap::new(),
+        devslot_trusted_hosts: Vec::new(),
         openers: Vec::new(),
     };
 
@@ -2517,6 +2531,7 @@ fn should_serialize_the_x11_host_displays_of_a_snapshot_by_alias() {
         x11_anchors: Vec::new(),
         x11_launchers: Vec::new(),
         x11_host_displays: [("nova".to_owned(), ":1".to_owned())].into(),
+        devslot_trusted_hosts: Vec::new(),
         openers: Vec::new(),
     };
 
@@ -2533,6 +2548,7 @@ fn should_deserialize_a_snapshot_without_x11_keys_as_empty() {
         x11_anchors: vec![x11_anchor()],
         x11_launchers: vec![x11_launcher()],
         x11_host_displays: BTreeMap::new(),
+        devslot_trusted_hosts: Vec::new(),
         openers: Vec::new(),
     });
     let fields = snapshot.as_object_mut().unwrap();
@@ -2891,4 +2907,81 @@ fn should_serialize_the_devslot_errors_with_their_data() {
             ("connection_failed", json!({"host": "vega"})),
         ]
     );
+}
+
+#[test]
+fn should_serialize_the_devslot_link_requests_as_documented() {
+    let lines: Vec<String> = [
+        Request::DevslotOpenLink(DevslotOpenLinkParams {
+            host: host_name(),
+            instance: instance_ref(),
+        }),
+        Request::DevslotTrustHost(DevslotTrustParams { host: host_name() }),
+        Request::DevslotUntrustHost(DevslotTrustParams { host: host_name() }),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(index, request)| {
+        serde_json::to_string(&RequestEnvelope {
+            id: u64::try_from(index).unwrap(),
+            request,
+        })
+        .unwrap()
+    })
+    .collect();
+
+    assert_eq!(
+        lines,
+        [
+            r#"{"id":0,"method":"devslot.open_link","params":{"host":"vega","instance":{"name":"web-shop-098a"}}}"#,
+            r#"{"id":1,"method":"devslot.trust_host","params":{"host":"vega"}}"#,
+            r#"{"id":2,"method":"devslot.untrust_host","params":{"host":"vega"}}"#,
+        ]
+    );
+}
+
+#[test]
+fn should_reject_a_trust_request_when_the_host_is_out_of_bounds() {
+    let line = br#"{"id":1,"method":"devslot.trust_host","params":{"host":"-vega"}}"#;
+
+    let rejection = RequestEnvelope::parse(line).unwrap_err();
+
+    assert_eq!(rejection.error.code, ErrorCode::InvalidRequest);
+}
+
+#[test]
+fn should_serialize_each_answer_of_devslot_open_link_as_documented() {
+    let opened = DevslotOpenLinkResultDto::Opened {
+        result: Box::new(devslot_up_result()),
+    };
+    let answers = [
+        DevslotConfirmationReasonDto::Untrusted,
+        DevslotConfirmationReasonDto::RateLimited,
+        DevslotConfirmationReasonDto::NotLoopback,
+    ]
+    .map(|reason| to_json(&DevslotOpenLinkResultDto::NeedsConfirmation { reason }));
+
+    assert_eq!(
+        (
+            to_json(&opened)["kind"].clone(),
+            to_json(&opened)["result"]["host"].clone()
+        ),
+        (json!("opened"), json!("vega"))
+    );
+    assert_eq!(
+        answers,
+        [
+            json!({"kind": "needsConfirmation", "reason": "untrusted"}),
+            json!({"kind": "needsConfirmation", "reason": "rateLimited"}),
+            json!({"kind": "needsConfirmation", "reason": "notLoopback"}),
+        ]
+    );
+}
+
+#[test]
+fn should_default_the_trusted_hosts_of_a_snapshot_to_none_when_the_daemon_omits_them() {
+    let older: SnapshotDto =
+        serde_json::from_value(json!({"tunnels": [], "settings": to_json(&settings())})).unwrap();
+
+    assert_eq!(older.devslot_trusted_hosts, Vec::<String>::new());
 }

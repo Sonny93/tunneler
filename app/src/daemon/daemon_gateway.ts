@@ -13,6 +13,7 @@ import type {
 	DevslotDiscoveryDto,
 	DevslotInstanceRefDto,
 	DevslotLinkDto,
+	DevslotOpenLinkResultDto,
 	DevslotResyncResultDto,
 	DevslotResyncTunnelDto,
 	DevslotUpResultDto,
@@ -130,6 +131,15 @@ export type DaemonGateway = {
 		instance: DevslotInstanceRefDto,
 		open: boolean
 	): Promise<DevslotUpResultDto>;
+	/** Opens the instance of a link when its host is trusted and the limit allows it; otherwise answers why the user must confirm. Nothing leaves this computer in that case. */
+	openDevslotLink(
+		host: string,
+		instance: DevslotInstanceRefDto
+	): Promise<DevslotOpenLinkResultDto>;
+	/** Opens the links to this host without asking from now on. */
+	trustDevslotHost(host: string): Promise<void>;
+	/** Asks again before opening the links to this host. */
+	untrustDevslotHost(host: string): Promise<void>;
 	/** The link the app was started with, once: the next call resolves to `null`. */
 	takeLaunchLink(): Promise<DevslotLinkDto | null>;
 	/** The daemon builds the URL, starts a stopped tunnel and waits until it is ready, then opens it with `opener` (`browser` or an id) or the default action. */

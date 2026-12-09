@@ -7,6 +7,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 use toml_edit::DocumentMut;
+use tracing::warn;
 use ulid::Ulid;
 
 use super::document_update;
@@ -17,7 +18,7 @@ use super::model::{
     Settings, StandbyNotify, StandbySound, StoreDocument, TunnelDefinition, TunnelId, TunnelKind,
     X11Launcher, X11ServerStart,
 };
-use super::validation::validate;
+use super::validation::{is_devslot_host_alias, validate};
 
 const IMPLICIT_VERSION: u32 = 1;
 
@@ -52,6 +53,8 @@ struct StoredDocument {
     x11_launchers: Vec<StoredLauncher>,
     #[serde(default)]
     openers: Vec<StoredOpener>,
+    #[serde(default)]
+    devslot_trusted_hosts: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -308,12 +311,27 @@ impl StoredDocument {
                 .into_iter()
                 .map(StoredOpener::into_opener)
                 .collect(),
+            devslot_trusted_hosts: keep_valid_trusted_hosts(self.devslot_trusted_hosts),
         };
         LoadOutcome {
             document,
             was_normalized,
         }
     }
+}
+
+/// Drops the entries a link could never name (out of the bounds of a devslot
+/// host alias) and the duplicates, with a warning for each.
+fn keep_valid_trusted_hosts(hosts: Vec<String>) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::with_capacity(hosts.len());
+    for host in hosts {
+        if !is_devslot_host_alias(&host) {
+            warn!("devslot_trusted_hosts: ignoring an entry that is not a host alias");
+        } else if !kept.contains(&host) {
+            kept.push(host);
+        }
+    }
+    kept
 }
 
 impl StoredSettings {
@@ -1304,6 +1322,63 @@ mod tests {
         document.openers.clear();
 
         assert!(!render(Some(text), &document).contains("openers"));
+    }
+
+    #[test]
+    fn should_read_the_trusted_devslot_hosts_in_order() {
+        let outcome = parse("devslot_trusted_hosts = [\"nova\", \"vega\"]\n").unwrap();
+
+        assert_eq!(
+            outcome.document.devslot_trusted_hosts,
+            vec!["nova".to_owned(), "vega".to_owned()]
+        );
+    }
+
+    #[test]
+    fn should_ignore_a_trusted_devslot_host_out_of_bounds_and_a_duplicate() {
+        let outcome =
+            parse("devslot_trusted_hosts = [\"nova\", \"-bad\", \"nova\", \"\", \"a b\"]\n")
+                .unwrap();
+
+        assert_eq!(
+            outcome.document.devslot_trusted_hosts,
+            vec!["nova".to_owned()]
+        );
+    }
+
+    #[test]
+    fn should_start_with_no_trusted_devslot_host_when_the_key_is_absent() {
+        assert_eq!(
+            parse("").unwrap().document.devslot_trusted_hosts,
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn should_write_the_trusted_devslot_hosts_before_the_tables_and_read_them_back() {
+        let document = StoreDocument {
+            devslot_trusted_hosts: vec!["nova".to_owned()],
+            ..StoreDocument::default()
+        };
+
+        let text = render(None, &document);
+
+        assert_eq!(
+            (
+                text.find("devslot_trusted_hosts") < text.find("[settings]"),
+                parse(&text).unwrap().document.devslot_trusted_hosts
+            ),
+            (true, vec!["nova".to_owned()])
+        );
+    }
+
+    #[test]
+    fn should_remove_the_trusted_devslot_hosts_key_when_the_last_host_is_revoked() {
+        let text = "devslot_trusted_hosts = [\"nova\"]\n";
+        let mut document = parse(text).unwrap().document;
+        document.devslot_trusted_hosts.clear();
+
+        assert!(!render(Some(text), &document).contains("devslot_trusted_hosts"));
     }
 
     #[test]

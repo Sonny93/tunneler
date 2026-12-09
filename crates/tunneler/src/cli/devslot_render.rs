@@ -212,6 +212,7 @@ mod tests {
             failed: Vec::new(),
             removed: Vec::new(),
             needs_review: 0,
+            created_tunnel_ids: Vec::new(),
             app_url: None,
             app_port_shared: false,
             app_not_answering: false,
@@ -390,6 +391,7 @@ mod tests {
     fn should_point_to_the_import_panel_when_stale_tunnels_wait_for_a_decision() {
         let result = DevslotUpResultDto {
             needs_review: 2,
+            created_tunnel_ids: Vec::new(),
             ..result_with_started(None)
         };
 

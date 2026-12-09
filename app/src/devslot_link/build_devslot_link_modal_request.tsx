@@ -37,7 +37,7 @@ function buildProblemRequest(
  * loaded, so nothing leaves this computer before the user answers.
  */
 export function buildDevslotLinkModalRequest(
-	{ id, link }: Readonly<DevslotLinkRequest>,
+	{ id, link, reason }: Readonly<DevslotLinkRequest>,
 	hosts: readonly string[],
 	i18n: I18n
 ): ModalCallRequest {
@@ -73,6 +73,7 @@ export function buildDevslotLinkModalRequest(
 					requestId={id}
 					host={host}
 					instance={instance}
+					reason={reason}
 					cancelButtonRef={cancelButtonRef}
 				/>
 			),

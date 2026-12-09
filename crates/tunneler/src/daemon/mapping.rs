@@ -531,6 +531,7 @@ pub(crate) fn snapshot_to_dto(snapshot: &EngineSnapshot, tray: &TrayStatus) -> S
             .map(x11_launcher_to_dto)
             .collect(),
         x11_host_displays: snapshot.x11_host_displays.clone(),
+        devslot_trusted_hosts: snapshot.devslot_trusted_hosts.clone(),
         openers: snapshot
             .openers
             .iter()
@@ -1259,6 +1260,7 @@ mod tests {
             x11_anchors: Vec::new(),
             x11_launchers: Vec::new(),
             x11_host_displays: BTreeMap::new(),
+            devslot_trusted_hosts: Vec::new(),
             openers: Vec::new(),
         };
 
@@ -1283,6 +1285,7 @@ mod tests {
                 command: "code --wait".to_owned(),
             }],
             x11_host_displays: [("nova".to_owned(), ":1".to_owned())].into(),
+            devslot_trusted_hosts: Vec::new(),
             openers: Vec::new(),
         }
     }

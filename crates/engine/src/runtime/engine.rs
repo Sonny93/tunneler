@@ -154,6 +154,10 @@ pub enum EngineError {
         "the devslot project tag \"{0}\" must be a valid tag that starts with \"ds-\" and fits in 64 bytes"
     )]
     InvalidDevslotProjectTag(String),
+    /// The host alias of a trusted devslot host is out of the bounds of a
+    /// devslot link.
+    #[error("\"{0}\" is not a valid devslot host alias")]
+    InvalidDevslotHost(String),
     /// The devslot instances of a host could not be listed.
     #[error(transparent)]
     Devslot(#[from] DevslotError),
@@ -268,6 +272,8 @@ pub struct EngineSnapshot {
     pub x11_launchers: Vec<X11Launcher>,
     /// The local X display each host overrides in the store, by alias.
     pub x11_host_displays: BTreeMap<String, String>,
+    /// The hosts whose devslot links open without a confirmation.
+    pub devslot_trusted_hosts: Vec<String>,
     /// The openers that can be used: the ones of the user, then the detected
     /// presets they do not replace.
     pub openers: Vec<AvailableOpener>,
@@ -504,6 +510,7 @@ impl Engine {
             x11_anchors: self.inner.x11_anchors.snapshots(),
             x11_launchers: document.x11_launchers,
             x11_host_displays,
+            devslot_trusted_hosts: document.devslot_trusted_hosts,
             openers: available_openers(&self.inner.detected_openers(), &document.openers),
         }
     }

@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 
-import type { DevslotLinkDto, TunnelSpecDto } from '#/daemon/protocol';
+import type {
+	DevslotConfirmationReasonDto,
+	DevslotLinkDto,
+	TunnelSpecDto,
+} from '#/daemon/protocol';
 import type { SettingsTab } from '#/settings/settings_tab';
 import {
 	readSidebarCollapsed,
@@ -29,7 +33,12 @@ export type TagRenameOrigin = 'sidebar' | 'palette' | 'list';
 export type TagRenameRequest = { tag: string; origin: TagRenameOrigin };
 
 /** A link waiting for the user's answer; the `id` tells two links to the same instance apart. */
-export type DevslotLinkRequest = { id: number; link: DevslotLinkDto };
+export type DevslotLinkRequest = {
+	id: number;
+	link: DevslotLinkDto;
+	/** Why the daemon left the decision to the user: no "always open" offer unless it is `untrusted`. */
+	reason: DevslotConfirmationReasonDto;
+};
 
 export type TrayProblemKind = 'missingHost' | 'failed';
 
@@ -84,7 +93,10 @@ type UiActions = {
 	openTagRename: (tag: string, origin: TagRenameOrigin) => void;
 	closeTagRename: () => void;
 	/** Shows the dialog of `link` unless one is already shown; tells whether it was taken. */
-	offerDevslotLink: (link: DevslotLinkDto) => boolean;
+	offerDevslotLink: (
+		link: DevslotLinkDto,
+		reason?: DevslotConfirmationReasonDto
+	) => boolean;
 	/** Closes the dialog of request `id`; a newer request is left alone. */
 	closeDevslotLink: (id: number) => void;
 	focusTagRow: (tag: string) => void;
@@ -154,9 +166,9 @@ export const useUiStore = create<UiState & UiActions>()((set, get) => ({
 		}),
 	openTagRename: (tag, origin) => set({ tagRename: { tag, origin } }),
 	closeTagRename: () => set({ tagRename: null }),
-	offerDevslotLink: (link) => {
+	offerDevslotLink: (link, reason = 'untrusted') => {
 		if (get().devslotLinkRequest !== null) return false;
-		const devslotLinkRequest = { id: nextDevslotLinkRequestId, link };
+		const devslotLinkRequest = { id: nextDevslotLinkRequestId, link, reason };
 		nextDevslotLinkRequestId += 1;
 		set({ devslotLinkRequest });
 		return true;

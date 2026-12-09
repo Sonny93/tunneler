@@ -46,6 +46,8 @@ export type DaemonState = {
 	x11Launchers: readonly X11LauncherDto[];
 	/** The local X display a host overrides in tunnels.toml, by alias. */
 	x11HostDisplays: Readonly<Record<string, string>>;
+	/** The hosts whose devslot links open without asking, in the order they were trusted. */
+	devslotTrustedHosts: readonly string[];
 	openers: readonly AvailableOpenerDto[];
 	settings: SettingsDto | null;
 	hosts: readonly string[];
@@ -65,6 +67,7 @@ export const INITIAL_DAEMON_STATE: DaemonState = {
 	x11Anchors: [],
 	x11Launchers: [],
 	x11HostDisplays: {},
+	devslotTrustedHosts: [],
 	openers: [],
 	settings: null,
 	hosts: [],

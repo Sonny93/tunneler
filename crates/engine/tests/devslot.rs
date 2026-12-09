@@ -1701,3 +1701,179 @@ async fn should_report_the_check_inconclusive_when_the_tunnel_is_not_active() {
 
     assert_eq!(check, DevslotAppCheck::Inconclusive);
 }
+
+#[tokio::test]
+async fn should_keep_a_saved_route_whose_port_is_gone_when_an_unconfirmed_link_opens_the_instance()
+{
+    let ports = up_ports().await;
+    let harness = start_with_instance(&ports, DELETE_STALE).await;
+    let gone = harness
+        .engine
+        .create_tunnel(tunnel_to(
+            support::ALIAS,
+            free_port().await,
+            GONE_PORT,
+            &["devslot", "ds-web-shop"],
+        ))
+        .await
+        .unwrap();
+
+    let outcome = harness
+        .engine
+        .devslot_up_unattended(support::ALIAS, by_name(INSTANCE))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        (
+            tunnel_ids(&harness).contains(&gone),
+            outcome.removed.len(),
+            outcome.needs_review
+        ),
+        (true, 0, 1)
+    );
+}
+
+#[tokio::test]
+async fn should_remove_a_temporary_route_whose_port_is_gone_when_an_unconfirmed_link_opens_the_instance()
+ {
+    let ports = up_ports().await;
+    let harness = start_with_instance(&ports, DELETE_STALE).await;
+    let gone = harness
+        .engine
+        .start_temporary_tunnel(
+            tunnel_to(support::ALIAS, free_port().await, GONE_PORT, &[]),
+            Some(origin_of("ds-web-shop")),
+        )
+        .await
+        .unwrap();
+
+    let outcome = harness
+        .engine
+        .devslot_up_unattended(support::ALIAS, by_name(INSTANCE))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        (tunnel_ids(&harness).contains(&gone), outcome.removed.len()),
+        (false, 1)
+    );
+}
+
+#[tokio::test]
+async fn should_list_only_the_tunnels_it_created_when_a_tunnel_already_existed() {
+    let ports = up_ports().await;
+    let harness = start_with_instance(&ports, "").await;
+    let existing = harness
+        .engine
+        .create_tunnel(tunnel_to(
+            support::ALIAS,
+            ports.web,
+            ports.web,
+            &["devslot", "ds-web-shop"],
+        ))
+        .await
+        .unwrap();
+
+    let outcome = harness
+        .engine
+        .devslot_up_unattended(support::ALIAS, by_name(INSTANCE))
+        .await
+        .unwrap();
+
+    assert_eq!(
+        (
+            outcome.created,
+            outcome.existing.len(),
+            tunnel_ids(&harness)
+        ),
+        (Vec::new(), 1, vec![existing])
+    );
+}
+
+#[tokio::test]
+async fn should_list_the_tunnel_it_created_when_the_instance_is_opened() {
+    let ports = up_ports().await;
+    let harness = start_with_instance(&ports, "").await;
+
+    let outcome = harness
+        .engine
+        .devslot_up_unattended(support::ALIAS, by_name(INSTANCE))
+        .await
+        .unwrap();
+
+    assert_eq!(outcome.created, tunnel_ids(&harness));
+}
+
+#[tokio::test]
+async fn should_trust_a_host_and_keep_the_hosts_already_trusted() {
+    let harness = start(None, "").await;
+
+    harness.engine.trust_devslot_host("nova").await.unwrap();
+    harness.engine.trust_devslot_host("vega").await.unwrap();
+    harness.engine.trust_devslot_host("nova").await.unwrap();
+
+    assert_eq!(
+        harness.engine.devslot_trusted_hosts(),
+        vec!["nova".to_owned(), "vega".to_owned()]
+    );
+}
+
+#[tokio::test]
+async fn should_untrust_a_host_and_keep_the_other_trusted_hosts() {
+    let harness = start(None, "").await;
+    harness.engine.trust_devslot_host("nova").await.unwrap();
+    harness.engine.trust_devslot_host("vega").await.unwrap();
+
+    harness.engine.untrust_devslot_host("nova").await.unwrap();
+
+    assert_eq!(
+        harness.engine.devslot_trusted_hosts(),
+        vec!["vega".to_owned()]
+    );
+}
+
+#[tokio::test]
+async fn should_refuse_to_trust_a_host_out_of_the_bounds_of_a_link() {
+    let harness = start(None, "").await;
+
+    let error = harness
+        .engine
+        .trust_devslot_host("-nova")
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(error, engine::EngineError::InvalidDevslotHost(_)),
+        "{error:?}"
+    );
+}
+
+#[tokio::test]
+async fn should_keep_a_revoked_host_revoked_when_the_settings_are_saved_afterwards() {
+    let harness = start(None, "").await;
+    harness.engine.trust_devslot_host("nova").await.unwrap();
+    harness.engine.untrust_devslot_host("nova").await.unwrap();
+    let settings = harness.engine.snapshot().settings;
+
+    harness
+        .engine
+        .update_configuration(settings, Vec::new())
+        .await
+        .unwrap();
+
+    assert_eq!(harness.engine.devslot_trusted_hosts(), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn should_write_the_trusted_hosts_to_the_file() {
+    let harness = start(None, "").await;
+    harness.engine.trust_devslot_host("nova").await.unwrap();
+
+    let text = std::fs::read_to_string(&harness.store_path).unwrap();
+
+    assert!(
+        text.contains("devslot_trusted_hosts = [\"nova\"]"),
+        "{text}"
+    );
+}

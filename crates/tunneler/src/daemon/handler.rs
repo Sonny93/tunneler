@@ -18,6 +18,7 @@ use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
 use super::config_transfer_mapping::invalid_import_file_to_ipc;
+use super::devslot_link_limiter::DevslotLinkLimiter;
 use super::devslot_mapping::{
     OpenOutcome, devslot_error_to_ipc, discovery_to_payload, instance_ref_from_dto, resync_to_dto,
     resync_tunnels_from_dto, up_to_payload,
@@ -35,6 +36,7 @@ use super::tray::TrayStatus;
 use super::ui::UiCoordinator;
 
 mod config_transfer;
+mod devslot_link;
 
 /// What the daemon does on this machine for the user, outside the tunnels.
 pub(crate) struct LocalEffects {
@@ -55,6 +57,7 @@ pub(crate) struct DaemonHandler {
     tray_status: watch::Receiver<TrayStatus>,
     program_launcher: Arc<dyn Launcher>,
     sound_player: Arc<dyn SoundPlayer>,
+    devslot_link_limiter: DevslotLinkLimiter,
 }
 
 impl DaemonHandler {
@@ -76,6 +79,7 @@ impl DaemonHandler {
             tray_status,
             program_launcher: effects.program_launcher,
             sound_player: effects.sound_player,
+            devslot_link_limiter: DevslotLinkLimiter::default(),
         }
     }
 
@@ -141,6 +145,9 @@ impl DaemonHandler {
             Request::DevslotDiscover(params) => self.discover_devslot(&params.host).await,
             Request::DevslotResync(params) => self.resync_devslot(params).await,
             Request::DevslotUp(params) => self.devslot_up(&params).await,
+            Request::DevslotOpenLink(params) => self.open_devslot_link(&params).await,
+            Request::DevslotTrustHost(params) => self.trust_devslot_host(&params).await,
+            Request::DevslotUntrustHost(params) => self.untrust_devslot_host(&params).await,
         }
     }
 
@@ -638,9 +645,9 @@ fn engine_error_to_ipc(error: EngineError) -> IpcError {
         EngineError::UnknownTag(tag) => {
             IpcError::not_found(format!("no tunnel carries the tag \"{tag}\""))
         }
-        EngineError::InvalidTag { .. } | EngineError::InvalidDevslotProjectTag(_) => {
-            IpcError::validation_failed(&[error.to_string()])
-        }
+        EngineError::InvalidTag { .. }
+        | EngineError::InvalidDevslotProjectTag(_)
+        | EngineError::InvalidDevslotHost(_) => IpcError::validation_failed(&[error.to_string()]),
         EngineError::Devslot(failure) => devslot_error_to_ipc(&failure),
         EngineError::Store(error) => store_error_to_ipc(error),
         EngineError::InvalidImportFile(failure) => invalid_import_file_to_ipc(&failure),
@@ -1662,6 +1669,261 @@ mod tests {
             .unwrap_err();
 
         assert_eq!(error.code, ErrorCode::DevslotInstanceNotFound);
+    }
+
+    fn devslot_link_request(host: &str, instance: &str) -> Request {
+        Request::DevslotOpenLink(ipc::protocol::DevslotOpenLinkParams {
+            host: ipc::protocol::DevslotHostName::parse(host).unwrap(),
+            instance: ipc::protocol::DevslotInstanceRefDto::Name(
+                ipc::protocol::DevslotInstanceName::parse(instance).unwrap(),
+            ),
+        })
+    }
+
+    async fn devslot_link_answer(
+        fixture: &Fixture,
+        instance: &str,
+    ) -> Result<ipc::protocol::DevslotOpenLinkResultDto, IpcError> {
+        let response = fixture
+            .handler
+            .dispatch(None, devslot_link_request(test_support::ALIAS, instance))
+            .await?;
+        match response {
+            ResponsePayload::DevslotOpenLink(answer) => Ok(answer),
+            other => panic!("expected a devslot.open_link answer, got {other:?}"),
+        }
+    }
+
+    fn needs_confirmation_of(
+        reason: ipc::protocol::DevslotConfirmationReasonDto,
+    ) -> ipc::protocol::DevslotOpenLinkResultDto {
+        ipc::protocol::DevslotOpenLinkResultDto::NeedsConfirmation { reason }
+    }
+
+    async fn trusted_devslot_fixture(web_port: u16) -> Fixture {
+        let fixture =
+            devslot_fixture(&devslot_listing(web_port), RecordingLauncher::succeeding()).await;
+        fixture
+            .engine
+            .trust_devslot_host(test_support::ALIAS)
+            .await
+            .unwrap();
+        fixture
+    }
+
+    #[tokio::test]
+    async fn should_ask_for_a_confirmation_and_connect_to_nothing_when_the_host_is_not_trusted() {
+        let fixture = devslot_fixture(
+            &devslot_listing(free_port().await),
+            RecordingLauncher::succeeding(),
+        )
+        .await;
+
+        let answer = devslot_link_answer(&fixture, DEVSLOT_INSTANCE)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            (
+                answer,
+                fixture.engine.snapshot().tunnels.len(),
+                fixture.program_launcher.opened_urls().len()
+            ),
+            (
+                needs_confirmation_of(ipc::protocol::DevslotConfirmationReasonDto::Untrusted),
+                0,
+                0
+            )
+        );
+    }
+
+    #[tokio::test]
+    async fn should_open_the_instance_and_list_the_created_tunnel_when_the_host_is_trusted() {
+        let fixture = trusted_devslot_fixture(free_port().await).await;
+
+        let answer = devslot_link_answer(&fixture, DEVSLOT_INSTANCE)
+            .await
+            .unwrap();
+
+        let ipc::protocol::DevslotOpenLinkResultDto::Opened { result } = answer else {
+            panic!("expected the instance to open, got {answer:?}");
+        };
+        let tunnel_ids: Vec<String> = fixture
+            .engine
+            .snapshot()
+            .tunnels
+            .iter()
+            .map(|tunnel| tunnel.definition.id.to_string())
+            .collect();
+        assert_eq!(
+            (
+                result.created_tunnel_ids.len(),
+                result.created_tunnel_ids == tunnel_ids,
+                fixture.program_launcher.opened_urls().len()
+            ),
+            (1, true, 1)
+        );
+    }
+
+    #[tokio::test]
+    async fn should_answer_not_found_without_connecting_when_a_trusted_host_left_the_ssh_config() {
+        let fixture = fixture();
+        fixture
+            .engine
+            .trust_devslot_host("gone-host")
+            .await
+            .unwrap();
+
+        let error = fixture
+            .handler
+            .dispatch(None, devslot_link_request("gone-host", DEVSLOT_INSTANCE))
+            .await
+            .unwrap_err();
+
+        assert_eq!(error.code, ErrorCode::NotFound);
+    }
+
+    #[tokio::test]
+    async fn should_ask_for_a_confirmation_when_the_fourth_link_comes_within_a_minute() {
+        let fixture = trusted_devslot_fixture(free_port().await).await;
+        for _ in 0..3 {
+            devslot_link_answer(&fixture, DEVSLOT_INSTANCE)
+                .await
+                .unwrap();
+        }
+
+        let answer = devslot_link_answer(&fixture, DEVSLOT_INSTANCE)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            answer,
+            needs_confirmation_of(ipc::protocol::DevslotConfirmationReasonDto::RateLimited)
+        );
+    }
+
+    #[tokio::test]
+    async fn should_count_the_links_that_fail_when_the_host_is_limited() {
+        let fixture = trusted_devslot_fixture(free_port().await).await;
+        for _ in 0..3 {
+            let error = devslot_link_answer(&fixture, "web-shop-zzzz")
+                .await
+                .unwrap_err();
+            assert_eq!(error.code, ErrorCode::DevslotInstanceNotFound);
+        }
+
+        let answer = devslot_link_answer(&fixture, DEVSLOT_INSTANCE)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            answer,
+            needs_confirmation_of(ipc::protocol::DevslotConfirmationReasonDto::RateLimited)
+        );
+    }
+
+    #[tokio::test]
+    async fn should_ask_for_a_confirmation_when_the_tunnels_would_listen_beyond_this_computer() {
+        let fixture = trusted_devslot_fixture(free_port().await).await;
+        let settings = engine::Settings {
+            default_bind_address: "0.0.0.0".to_owned(),
+            ..fixture.engine.snapshot().settings
+        };
+        fixture
+            .engine
+            .update_configuration(settings, Vec::new())
+            .await
+            .unwrap();
+
+        let answer = devslot_link_answer(&fixture, DEVSLOT_INSTANCE)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            (answer, fixture.engine.snapshot().tunnels.len()),
+            (
+                needs_confirmation_of(ipc::protocol::DevslotConfirmationReasonDto::NotLoopback),
+                0
+            )
+        );
+    }
+
+    #[tokio::test]
+    async fn should_not_count_a_link_that_needs_a_confirmation_against_the_limit() {
+        let fixture = devslot_fixture(
+            &devslot_listing(free_port().await),
+            RecordingLauncher::succeeding(),
+        )
+        .await;
+        for _ in 0..4 {
+            devslot_link_answer(&fixture, DEVSLOT_INSTANCE)
+                .await
+                .unwrap();
+        }
+        fixture
+            .engine
+            .trust_devslot_host(test_support::ALIAS)
+            .await
+            .unwrap();
+
+        let answer = devslot_link_answer(&fixture, DEVSLOT_INSTANCE)
+            .await
+            .unwrap();
+
+        assert!(matches!(
+            answer,
+            ipc::protocol::DevslotOpenLinkResultDto::Opened { .. }
+        ));
+    }
+
+    #[tokio::test]
+    async fn should_list_the_trusted_host_in_the_snapshot_and_forget_it_when_it_is_revoked() {
+        let fixture = ssh_fixture(RecordingLauncher::succeeding()).await;
+        let host = ipc::protocol::DevslotHostName::parse(test_support::ALIAS).unwrap();
+        fixture
+            .handler
+            .dispatch(
+                None,
+                Request::DevslotTrustHost(ipc::protocol::DevslotTrustParams { host: host.clone() }),
+            )
+            .await
+            .unwrap();
+        let trusted = fixture.engine.snapshot().devslot_trusted_hosts;
+
+        fixture
+            .handler
+            .dispatch(
+                None,
+                Request::DevslotUntrustHost(ipc::protocol::DevslotTrustParams { host }),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(
+            (trusted, fixture.engine.snapshot().devslot_trusted_hosts),
+            (vec![test_support::ALIAS.to_owned()], Vec::new())
+        );
+    }
+
+    #[tokio::test]
+    async fn should_answer_not_found_when_trusting_a_host_that_is_not_in_the_ssh_config() {
+        let fixture = fixture();
+
+        let error = fixture
+            .handler
+            .dispatch(
+                None,
+                Request::DevslotTrustHost(ipc::protocol::DevslotTrustParams {
+                    host: ipc::protocol::DevslotHostName::parse("unknown-host").unwrap(),
+                }),
+            )
+            .await
+            .unwrap_err();
+
+        assert_eq!(
+            (error.code, fixture.engine.devslot_trusted_hosts()),
+            (ErrorCode::NotFound, Vec::new())
+        );
     }
 
     #[tokio::test]

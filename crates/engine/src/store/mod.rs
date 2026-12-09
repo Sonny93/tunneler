@@ -43,6 +43,7 @@ pub use validation::{
 };
 pub(crate) use validation::{
     ListenEndpoint, effective_target, find_host_name_problem, find_open_path_problem,
-    find_ssh_host_problem, find_tag_problem, validate_tunnel_definition, validate_tunnel_host,
+    find_ssh_host_problem, find_tag_problem, is_devslot_host_alias, validate_tunnel_definition,
+    validate_tunnel_host,
 };
 pub use watch::{StoreEvent, StoreWatcher};

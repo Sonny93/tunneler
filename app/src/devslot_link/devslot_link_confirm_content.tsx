@@ -1,8 +1,11 @@
 import { Trans, useLingui } from '@lingui/react/macro';
-import { Button, ModalFooter } from '@minimalstuff/ui';
-import { useEffect, useRef, type RefObject } from 'react';
+import { Button, Checkbox, ModalFooter } from '@minimalstuff/ui';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
-import type { DevslotInstanceRefDto } from '#/daemon/protocol';
+import type {
+	DevslotConfirmationReasonDto,
+	DevslotInstanceRefDto,
+} from '#/daemon/protocol';
 import { describeInstanceRef } from '#/devslot_link/describe_instance_ref';
 import { useActivationDelay } from '#/devslot_link/use_activation_delay';
 import {
@@ -15,6 +18,7 @@ type DevslotLinkConfirmContentProps = {
 	requestId: number;
 	host: string;
 	instance: DevslotInstanceRefDto;
+	reason: DevslotConfirmationReasonDto;
 	/** Attached to "Cancel", the safe default: the modal focuses it when it opens. */
 	cancelButtonRef: RefObject<HTMLButtonElement | null>;
 };
@@ -73,11 +77,58 @@ function Question({
 	);
 }
 
+function ReasonNotice({
+	reason,
+	host,
+}: Readonly<{ reason: DevslotConfirmationReasonDto; host: string }>) {
+	const { t } = useLingui();
+	if (reason === 'rateLimited') {
+		return (
+			<p className="m-0">{t`Several links to ${host} arrived in a short time, so this one needs your answer.`}</p>
+		);
+	}
+	if (reason === 'notLoopback') {
+		return (
+			<p className="m-0">{t`Your tunnels listen beyond this computer, so a link is never opened without asking.`}</p>
+		);
+	}
+	return null;
+}
+
+type TrustCheckboxProps = {
+	host: string;
+	isArmed: boolean;
+	isChecked: boolean;
+	onChange: (isChecked: boolean) => void;
+};
+
+function TrustCheckbox({
+	host,
+	isArmed,
+	isChecked,
+	onChange,
+}: Readonly<TrustCheckboxProps>) {
+	const { t } = useLingui();
+
+	return (
+		<Checkbox
+			label={t`Open the links to ${host} without asking, wherever they come from`}
+			description={t`Any website will then be able to open the instances of this host. You can revoke this in the settings.`}
+			checked={isChecked}
+			aria-disabled={!isArmed || undefined}
+			onChange={(event) => {
+				if (isArmed) onChange(event.currentTarget.checked);
+			}}
+		/>
+	);
+}
+
 /** The question a valid link asks, its progress and its problems. */
 export function DevslotLinkConfirmContent({
 	requestId,
 	host,
 	instance,
+	reason,
 	cancelButtonRef,
 }: Readonly<DevslotLinkConfirmContentProps>) {
 	const { t, i18n } = useLingui();
@@ -88,12 +139,13 @@ export function DevslotLinkConfirmContent({
 		instance,
 	});
 	const isArmed = useActivationDelay();
+	const [isTrusting, setIsTrusting] = useState(false);
 	const closeButtonRef = useRef<HTMLButtonElement>(null);
 	const isRunning = phase.kind === 'running';
 	const isFailed = phase.kind === 'failed';
 	const close = () => useUiStore.getState().closeDevslotLink(requestId);
 	const handleOpen = () => {
-		if (isArmed) void open();
+		if (isArmed) void open({ trustHost: isTrusting });
 	};
 
 	useEffect(() => {
@@ -109,7 +161,18 @@ export function DevslotLinkConfirmContent({
 				{phase.kind === 'failed' ? (
 					<Failure phase={phase} />
 				) : (
-					<Question host={host} instance={instance} />
+					<div className="flex flex-col gap-3">
+						<Question host={host} instance={instance} />
+						<ReasonNotice reason={reason} host={host} />
+						{reason === 'untrusted' && (
+							<TrustCheckbox
+								host={host}
+								isArmed={isArmed}
+								isChecked={isTrusting}
+								onChange={setIsTrusting}
+							/>
+						)}
+					</div>
 				)}
 			</div>
 			<ModalFooter>

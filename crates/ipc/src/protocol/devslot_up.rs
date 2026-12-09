@@ -31,6 +31,56 @@ pub struct DevslotUpParams {
     pub open: bool,
 }
 
+/// The parameters of `devslot.open_link`: a link the user did not confirm.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DevslotOpenLinkParams {
+    /// The `ssh_config` alias, within the bounds of the devslot contract.
+    pub host: DevslotHostName,
+    /// The instance, by name or by code.
+    pub instance: DevslotInstanceRefDto,
+}
+
+/// The parameters of `devslot.trust_host` and `devslot.untrust_host`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DevslotTrustParams {
+    /// The `ssh_config` alias, within the bounds of the devslot contract.
+    pub host: DevslotHostName,
+}
+
+/// Why `devslot.open_link` did not open the instance by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DevslotConfirmationReasonDto {
+    /// The user never chose to trust the host.
+    Untrusted,
+    /// The host already had its automatic openings in the last minute.
+    RateLimited,
+    /// The tunnels would listen beyond this computer.
+    NotLoopback,
+}
+
+/// The answer to `devslot.open_link`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum DevslotOpenLinkResultDto {
+    /// The host is trusted: the instance was opened, as `devslot.up` does.
+    Opened {
+        /// What the opening did.
+        result: Box<DevslotUpResultDto>,
+    },
+    /// Nothing was connected: the window must ask the user first.
+    NeedsConfirmation {
+        /// Why the daemon did not decide alone.
+        reason: DevslotConfirmationReasonDto,
+    },
+}
+
 /// A port of the instance that has a tunnel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -120,6 +170,10 @@ pub struct DevslotUpResultDto {
     /// the host: the browser was not opened.
     #[serde(default)]
     pub app_not_answering: bool,
+    /// Every tunnel this call created, ready or not, as the ids to delete to
+    /// undo it. A tunnel that already existed is never listed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub created_tunnel_ids: Vec<String>,
     /// The address that was opened in the browser.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opened: Option<String>,

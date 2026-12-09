@@ -4,7 +4,7 @@ use crate::protocol::config_transfer::{
     ConfigExportResult, ConfigImportPlanDto, ConfigImportReportDto, ImportClassifyResult,
 };
 use crate::protocol::devslot::{DevslotDiscoveryDto, DevslotResyncResultDto};
-use crate::protocol::devslot_up::DevslotUpResultDto;
+use crate::protocol::devslot_up::{DevslotOpenLinkResultDto, DevslotUpResultDto};
 use crate::protocol::dto::{
     AvailableOpenerDto, ImportPreviewDto, LogEntryDto, ResolvedHostDto, SnapshotDto,
     TargetHealthDto, TunnelDto, X11ProbeDto,
@@ -158,6 +158,8 @@ pub enum ResponsePayload {
     DevslotResync(DevslotResyncResultDto),
     /// The answer to `devslot.up`.
     DevslotUp(DevslotUpResultDto),
+    /// The answer to `devslot.open_link`.
+    DevslotOpenLink(DevslotOpenLinkResultDto),
 }
 
 impl ResponsePayload {

@@ -23,6 +23,7 @@ const DEVSLOT_PERSIST_KEY: &str = "devslot_persist";
 const DEVSLOT_STALE_KEY: &str = "devslot_stale";
 const DEVSLOT_PATH_KEY: &str = "devslot_path";
 const OPENERS_KEY: &str = "openers";
+const DEVSLOT_TRUSTED_HOSTS_KEY: &str = "devslot_trusted_hosts";
 const REMOVED_SETTINGS_KEYS: [&str; 1] = ["health_probe"];
 const SECTION_SEPARATOR: &str = "\n";
 const FIRST_SECTION_POSITION: isize = -1;
@@ -37,6 +38,7 @@ pub(crate) fn apply(toml: &mut DocumentMut, document: &StoreDocument) {
     update_hosts(root, document);
     update_launchers(root, &document.x11_launchers);
     update_openers(root, &document.openers);
+    update_trusted_hosts(root, &document.devslot_trusted_hosts);
 }
 
 fn update_settings(root: &mut Table, settings: &Settings) {
@@ -290,6 +292,14 @@ fn set_open_fields(table: &mut dyn TableLike, open: &OpenOptions) {
         OPEN_HOST_NAME_KEY,
         open.host_name.as_deref().map(Value::from),
     );
+}
+
+fn update_trusted_hosts(root: &mut Table, hosts: &[String]) {
+    if hosts.is_empty() {
+        root.remove(DEVSLOT_TRUSTED_HOSTS_KEY);
+        return;
+    }
+    set_value(root, DEVSLOT_TRUSTED_HOSTS_KEY, string_array(hosts));
 }
 
 fn update_openers(root: &mut Table, openers: &[Opener]) {

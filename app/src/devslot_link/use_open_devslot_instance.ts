@@ -36,7 +36,8 @@ type OpenTarget = {
 
 type UseOpenDevslotInstanceReturn = {
 	phase: OpenPhase;
-	open: () => Promise<void>;
+	/** `trustHost` remembers the host first, so its next links open without asking. */
+	open: (options: Readonly<{ trustHost: boolean }>) => Promise<void>;
 };
 
 /**
@@ -140,8 +141,26 @@ export function useOpenDevslotInstance({
 		reportAmbiguity(ambiguity);
 	};
 
-	const open = async () => {
+	const trustHost = async () => {
+		try {
+			await gateway.trustDevslotHost(host);
+		} catch (rejection) {
+			const description = describeDaemonError(
+				toDaemonCommandError(rejection),
+				i18n
+			);
+			pushToast({
+				tone: 'error',
+				message: t`Couldn't remember ${host} as a trusted host: ${description}`,
+			});
+		}
+	};
+
+	const open = async ({
+		trustHost: isTrusting,
+	}: Readonly<{ trustHost: boolean }>) => {
 		setPhase({ kind: 'running' });
+		if (isTrusting) await trustHost();
 		useAnnouncerStore
 			.getState()
 			.announce(t`Opening ${instanceLabel} on ${host}…`, 'polite');

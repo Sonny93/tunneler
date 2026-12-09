@@ -512,6 +512,11 @@ pub struct StoreDocument {
     pub x11_launchers: Vec<X11Launcher>,
     /// The openers the user added.
     pub openers: Vec<Opener>,
+    /// The `ssh_config` aliases whose `tunneler://devslot` links open
+    /// without a confirmation. Kept out of [`Settings`] so that saving the
+    /// settings never rewrites it. No duplicates, in the order they were
+    /// trusted.
+    pub devslot_trusted_hosts: Vec<String>,
 }
 
 #[cfg(test)]

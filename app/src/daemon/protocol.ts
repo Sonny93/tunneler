@@ -416,11 +416,24 @@ export type DevslotUpResultDto = {
 	appPortShared: boolean;
 	/** Whether nothing listens on the application port of the host: the browser was not opened. */
 	appNotAnswering: boolean;
+	/** Every tunnel this call created, started or not: what "Cancel" removes. Absent when it created none. */
+	createdTunnelIds?: string[];
 	/** The address the daemon built and opened in the browser. */
 	opened?: string;
 	/** Why nothing was opened, when opening was asked and failed. */
 	openError?: string;
 };
+
+/** Why a link is not opened without asking. */
+export type DevslotConfirmationReasonDto =
+	| 'untrusted'
+	| 'rateLimited'
+	| 'notLoopback';
+
+/** What `devslot.open_link` did: opened the instance, or left the decision to the user. */
+export type DevslotOpenLinkResultDto =
+	| { kind: 'opened'; result: DevslotUpResultDto }
+	| { kind: 'needsConfirmation'; reason: DevslotConfirmationReasonDto };
 
 /** The pages of the documentation site the app can open. */
 export type DocumentationPageDto = 'home' | 'applications';
@@ -489,6 +502,8 @@ export type SnapshotDto = {
 	x11HostDisplays?: Record<string, string>;
 	openers: AvailableOpenerDto[];
 	settings: SettingsDto;
+	/** Hosts whose links open without asking; absent when there are none. */
+	devslotTrustedHosts?: string[];
 	tray: TrayStatusDto;
 };
 

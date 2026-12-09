@@ -66,6 +66,21 @@ describe('the confirmation activation delay', () => {
 		expect(gateway.devslotUp).toHaveBeenCalledTimes(1);
 	});
 
+	it('should ignore the trust checkbox until the delay has passed', async () => {
+		renderConfirmation();
+		await advance(0);
+		const checkbox = screen.getByRole('checkbox');
+
+		fireEvent.click(checkbox);
+		expect(checkbox).toHaveAttribute('aria-disabled', 'true');
+		expect(checkbox).not.toBeChecked();
+
+		await advance(ACTIVATION_DELAY_MS);
+		fireEvent.click(checkbox);
+		expect(checkbox).not.toHaveAttribute('aria-disabled');
+		expect(checkbox).toBeChecked();
+	});
+
 	it('should let Cancel work at once', async () => {
 		renderConfirmation();
 		await advance(0);

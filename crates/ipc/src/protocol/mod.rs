@@ -37,8 +37,9 @@ pub use devslot_names::{
     find_devslot_instance_code_problem, find_devslot_instance_name_problem,
 };
 pub use devslot_up::{
-    DevslotFailedPortDto, DevslotInstanceRefDto, DevslotLinkDto, DevslotRemovedRouteDto,
-    DevslotSkipReasonDto, DevslotSkippedPortDto, DevslotUpParams, DevslotUpPortDto,
+    DevslotConfirmationReasonDto, DevslotFailedPortDto, DevslotInstanceRefDto, DevslotLinkDto,
+    DevslotOpenLinkParams, DevslotOpenLinkResultDto, DevslotRemovedRouteDto, DevslotSkipReasonDto,
+    DevslotSkippedPortDto, DevslotTrustParams, DevslotUpParams, DevslotUpPortDto,
     DevslotUpResultDto,
 };
 pub use dto::DevslotStalePolicyDto;

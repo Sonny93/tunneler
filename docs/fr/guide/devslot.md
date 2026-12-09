@@ -47,9 +47,15 @@ Les tunnels sont temporaires ou enregistrés selon `devslot_persist`, comme dans
 
 ### Le lien
 
-Cliquer sur un lien `tunneler://devslot/<hôte>/<instance>` ouvre Tunneler, qui affiche toujours une confirmation nommant l'hôte et l'instance avant toute connexion SSH. N'importe quelle page web peut pointer vers un lien de ce type : la confirmation empêche une page d'ouvrir des connexions depuis votre ordinateur. Un lien qui ne respecte pas le format, ou dont l'hôte n'est pas un alias de votre `ssh_config`, affiche une erreur et rien d'autre ne se passe. « Ouvrir » ne répond qu'une seconde après l'apparition de la confirmation ou le retour de la fenêtre au premier plan : un clic destiné à la page qui a envoyé le lien ne peut pas tomber dessus. Tant qu'une confirmation est affichée, un nouveau lien est ignoré : répondez d'abord à la première.
+Cliquer sur un lien `tunneler://devslot/<hôte>/<instance>` ouvre Tunneler, qui affiche une confirmation nommant l'hôte et l'instance avant toute connexion SSH (voir [Faire confiance à un hôte](#faire-confiance-a-un-hote) pour l'unique exception). N'importe quelle page web peut pointer vers un lien de ce type : la confirmation empêche une page d'ouvrir des connexions depuis votre ordinateur. Un lien qui ne respecte pas le format, ou dont l'hôte n'est pas un alias de votre `ssh_config`, affiche une erreur et rien d'autre ne se passe. « Ouvrir » ne répond qu'une seconde après l'apparition de la confirmation ou le retour de la fenêtre au premier plan : un clic destiné à la page qui a envoyé le lien ne peut pas tomber dessus. Tant qu'une confirmation est affichée, un nouveau lien est ignoré : répondez d'abord à la première.
 
 Un navigateur demande en général une confirmation avant de passer un lien à une autre application. Un terminal ne rend pas toujours les liens `tunneler://` cliquables : la commande est la voie qui marche toujours.
+
+#### Faire confiance à un hôte
+
+La confirmation a une case, jamais cochée par défaut : « Ouvrir les liens vers `hôte` sans demander, d'où qu'ils viennent ». Cochez-la puis répondez « Ouvrir » : les liens vers cet hôte s'ouvrent ensuite aussitôt, avec une notification qui dit ce qui a été fait et propose « Arrêter et retirer les tunnels ouverts pour `instance` sur `hôte` » (elle ne supprime que les tunnels créés par ce lien ; ceux qui existaient déjà restent). N'importe quel site peut alors ouvrir les instances de cet hôte : ne le faites que pour un hôte que vous maîtrisez. Retirez-le dans Réglages, Général, « Hôtes dont les liens s'ouvrent sans demander » : le retrait est immédiat.
+
+Même pour un hôte de confiance, Tunneler redemande quand plus de 3 liens arrivent en 60 secondes, ou quand votre adresse d'écoute par défaut n'est pas la boucle locale. Un lien ouvert sans demander ne supprime jamais un tunnel enregistré périmé : il reste dans la liste à revoir. Un hôte de confiance qui n'est plus dans votre `ssh_config` reçoit l'explication « hôte inconnu ».
 
 Le lien fonctionne quand le programme a déclaré le schéma `tunneler` à votre système :
 

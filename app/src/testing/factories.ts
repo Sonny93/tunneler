@@ -68,6 +68,7 @@ export function buildDevslotUpResult(
 		appUrl: 'http://web-shop.localhost:20050',
 		appPortShared: false,
 		appNotAnswering: false,
+		createdTunnelIds: ['tunnel-1'],
 		opened: 'http://web-shop.localhost:20050',
 		...overrides,
 	};

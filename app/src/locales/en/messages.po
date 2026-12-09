@@ -142,6 +142,10 @@ msgstr "{host} lists no devslot instance whose name ends with {code}. Check the 
 msgid "{host} lists several devslot instances whose name ends with {code}: {list}. Use the full link of the one you want."
 msgstr "{host} lists several devslot instances whose name ends with {code}: {list}. Use the full link of the one you want."
 
+#: src/settings/use_untrust_devslot_host.ts:41
+msgid "{host} removed from the trusted hosts."
+msgstr "{host} removed from the trusted hosts."
+
 #: src/import/describe_import_warning.ts:30
 msgid "{host}: unsupported forward (Unix socket or remote SOCKS): "
 msgstr "{host}: unsupported forward (Unix socket or remote SOCKS): "
@@ -189,6 +193,10 @@ msgstr "{process} to {destination} (pid {pid})"
 #: src/shared/app_ui_provider.tsx:26
 msgid "{remainingCount, plural, one {# character left} other {# characters left}}"
 msgstr "{remainingCount, plural, one {# character left} other {# characters left}}"
+
+#: src/devslot_link/report_trusted_devslot_opening.ts:44
+msgid "{removedCount, plural, one {# tunnel removed.} other {# tunnels removed.}}"
+msgstr "{removedCount, plural, one {# tunnel removed.} other {# tunnels removed.}}"
 
 #: src/tag_delete/describe_tag_deletion.ts:30
 msgid "{removedCount, plural, one {Tag {tag} removed from # tunnel} other {Tag {tag} removed from # tunnels}}"
@@ -327,16 +335,20 @@ msgid "127.0.0.1, or [::1] when the tunnel listens on IPv6"
 msgstr "127.0.0.1, or [::1] when the tunnel listens on IPv6"
 
 #. placeholder {0}: instance.name
-#: src/devslot_link/devslot_link_confirm_content.tsx:50
+#: src/devslot_link/devslot_link_confirm_content.tsx:54
 msgid "A link asks Tunneler to open the instance <0>{0}</0> on the host <1>{host}</1>."
 msgstr "A link asks Tunneler to open the instance <0>{0}</0> on the host <1>{host}</1>."
 
 #. placeholder {0}: instance.code
-#: src/devslot_link/devslot_link_confirm_content.tsx:56
+#: src/devslot_link/devslot_link_confirm_content.tsx:60
 msgid "A link asks Tunneler to open the instance whose name ends with <0>{0}</0> on the host <1>{host}</1>. The full name is only known once connected."
 msgstr "A link asks Tunneler to open the instance whose name ends with <0>{0}</0> on the host <1>{host}</1>. The full name is only known once connected."
 
-#: src/devslot_link/use_devslot_link_listener.ts:26
+#: src/devslot_link/report_trusted_devslot_opening.ts:58
+msgid "A tunnel could not be removed: {description}"
+msgstr "A tunnel could not be removed: {description}"
+
+#: src/devslot_link/use_devslot_link_listener.ts:40
 msgid "A Tunneler link is already waiting for your answer"
 msgstr "A Tunneler link is already waiting for your answer"
 
@@ -478,6 +490,10 @@ msgstr "Another instance lists the same application port: the browser may show t
 msgid "another tunnel"
 msgstr "another tunnel"
 
+#: src/devslot_link/devslot_link_confirm_content.tsx:116
+msgid "Any website will then be able to open the instances of this host. You can revoke this in the settings."
+msgstr "Any website will then be able to open the instances of this host. You can revoke this in the settings."
+
 #: src/tunnel_form/open_options_fields.tsx:145
 msgid "App host name:"
 msgstr "App host name:"
@@ -506,7 +522,7 @@ msgstr "Apply"
 msgid "Arguments"
 msgstr "Arguments"
 
-#: src/settings/settings_devslot_fieldset.tsx:22
+#: src/settings/settings_devslot_fieldset.tsx:23
 #: src/shared/x11_server_start_options.ts:12
 msgid "Ask me"
 msgstr "Ask me"
@@ -543,7 +559,7 @@ msgstr "Browser"
 msgid "Can be added, not selected by default"
 msgstr "Can be added, not selected by default"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:129
+#: src/devslot_link/devslot_link_confirm_content.tsx:192
 #: src/openers/opener_form.tsx:183
 #: src/prompts/credential_prompt_content.tsx:95
 #: src/settings/settings_dialog_form.tsx:47
@@ -594,6 +610,10 @@ msgstr "Checking for conflicts…"
 msgid "Checking for updates…"
 msgstr "Checking for updates…"
 
+#: src/devslot_link/use_devslot_link_listener.ts:52
+msgid "Checking the link to {host}…"
+msgstr "Checking the link to {host}…"
+
 #: src/x11/x11_server_status.tsx:27
 msgid "Checking the X server…"
 msgstr "Checking the X server…"
@@ -639,7 +659,7 @@ msgstr "Clear the selection"
 msgid "click"
 msgstr "click"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:118
+#: src/devslot_link/devslot_link_confirm_content.tsx:181
 #: src/devslot_link/devslot_link_problem_content.tsx:28
 #: src/shared/app_ui_provider.tsx:11
 msgid "Close"
@@ -820,11 +840,12 @@ msgstr "Couldn't install the update"
 msgid "Couldn't launch {name} on {host}"
 msgstr "Couldn't launch {name} on {host}"
 
-#: src/devslot_link/use_open_devslot_instance.ts:113
+#: src/devslot_link/use_devslot_link_listener.ts:69
+#: src/devslot_link/use_open_devslot_instance.ts:114
 msgid "Couldn't open {instanceLabel} on {host}: {description}"
 msgstr "Couldn't open {instanceLabel} on {host}: {description}"
 
-#: src/devslot_link/use_open_devslot_instance.ts:105
+#: src/devslot_link/use_open_devslot_instance.ts:106
 msgid "Couldn't open {instanceLabel} on {host}."
 msgstr "Couldn't open {instanceLabel} on {host}."
 
@@ -863,9 +884,17 @@ msgstr "Couldn't read {host}: "
 msgid "Couldn't read the configuration: {errorMessage}"
 msgstr "Couldn't read the configuration: {errorMessage}"
 
-#: src/devslot_link/use_devslot_link_listener.ts:49
+#: src/devslot_link/use_devslot_link_listener.ts:93
 msgid "Couldn't read the link this app was started with: {description}"
 msgstr "Couldn't read the link this app was started with: {description}"
+
+#: src/devslot_link/use_open_devslot_instance.ts:154
+msgid "Couldn't remember {host} as a trusted host: {description}"
+msgstr "Couldn't remember {host} as a trusted host: {description}"
+
+#: src/settings/use_untrust_devslot_host.ts:30
+msgid "Couldn't remove {host}: {description}"
+msgstr "Couldn't remove {host}: {description}"
 
 #: src/tag_rename/tag_rename_content.tsx:98
 msgid "Couldn't rename the tag"
@@ -1003,7 +1032,7 @@ msgstr "Delete the application {name}?"
 msgid "Delete the tag"
 msgstr "Delete the tag"
 
-#: src/settings/settings_devslot_fieldset.tsx:23
+#: src/settings/settings_devslot_fieldset.tsx:24
 msgid "Delete them"
 msgstr "Delete them"
 
@@ -1037,7 +1066,7 @@ msgstr "Detected on this computer"
 msgid "Detected tunnels ({candidateCount})"
 msgstr "Detected tunnels ({candidateCount})"
 
-#: src/settings/settings_devslot_fieldset.tsx:35
+#: src/settings/settings_devslot_fieldset.tsx:36
 msgid "devslot"
 msgstr "devslot"
 
@@ -1362,6 +1391,10 @@ msgstr "Host to open"
 msgid "Hosts"
 msgstr "Hosts"
 
+#: src/settings/settings_trusted_hosts.tsx:48
+msgid "Hosts that open links without asking"
+msgstr "Hosts that open links without asking"
+
 #: src/openers/documentation_hint.tsx:21
 msgid "How to add an application"
 msgstr "How to add an application"
@@ -1498,7 +1531,7 @@ msgstr "Keep {fileHost}"
 msgid "Keep {route}"
 msgstr "Keep {route}"
 
-#: src/settings/settings_devslot_fieldset.tsx:38
+#: src/settings/settings_devslot_fieldset.tsx:39
 msgid "Keep discovered tunnels by default"
 msgstr "Keep discovered tunnels by default"
 
@@ -1749,6 +1782,10 @@ msgstr "No application detected."
 msgid "No events recorded"
 msgstr "No events recorded"
 
+#: src/settings/settings_trusted_hosts.tsx:52
+msgid "No host is trusted: every devslot link asks first."
+msgstr "No host is trusted: every devslot link asks first."
+
 #: src/x11/x11_launchers_empty.tsx:11
 msgid "No launcher for this host. Launchers are declared in <0>tunnels.toml</0>:"
 msgstr "No launcher for this host. Launchers are declared in <0>tunnels.toml</0>:"
@@ -1868,7 +1905,7 @@ msgstr "On: the tunnels are saved and tagged devslot. Off: they live until stopp
 msgid "One argument per line, passed as is: no shell interprets quotes or spaces. {hostPlaceholder} is the address the tunnel listens on (localhost or its IP), {portPlaceholder} is the local port of the tunnel (not the target port), {urlPlaceholder} is the full address, as opened in the browser."
 msgstr "One argument per line, passed as is: no shell interprets quotes or spaces. {hostPlaceholder} is the address the tunnel listens on (localhost or its IP), {portPlaceholder} is the local port of the tunnel (not the target port), {urlPlaceholder} is the full address, as opened in the browser."
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:71
+#: src/devslot_link/devslot_link_confirm_content.tsx:75
 msgid "Only continue if you trust where this link comes from."
 msgstr "Only continue if you trust where this link comes from."
 
@@ -1884,7 +1921,7 @@ msgstr "Only these hosts (optional)"
 msgid "Only these tags (optional)"
 msgstr "Only these tags (optional)"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:136
+#: src/devslot_link/devslot_link_confirm_content.tsx:199
 msgid "Open"
 msgstr "Open"
 
@@ -1935,6 +1972,10 @@ msgstr "Open the configuration folder"
 msgid "Open the documentation"
 msgstr "Open the documentation"
 
+#: src/devslot_link/devslot_link_confirm_content.tsx:115
+msgid "Open the links to {host} without asking, wherever they come from"
+msgstr "Open the links to {host} without asking, wherever they come from"
+
 #: src/tunnels/list/open_with_menu_items.tsx:21
 msgid "Open with"
 msgstr "Open with"
@@ -1970,8 +2011,8 @@ msgstr "Opener {opener} is not available here and was removed"
 msgid "Opening"
 msgstr "Opening"
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:107
-#: src/devslot_link/use_open_devslot_instance.ts:147
+#: src/devslot_link/devslot_link_confirm_content.tsx:159
+#: src/devslot_link/use_open_devslot_instance.ts:166
 msgid "Opening {instanceLabel} on {host}…"
 msgstr "Opening {instanceLabel} on {host}…"
 
@@ -2190,6 +2231,10 @@ msgstr "Remote display"
 msgid "Remote forward {route}"
 msgstr "Remote forward {route}"
 
+#: src/settings/settings_trusted_hosts.tsx:65
+msgid "Remove {host}"
+msgstr "Remove {host}"
+
 #: src/tunnels/selection/bulk_tags_content.tsx:59
 msgid "Remove a tag"
 msgstr "Remove a tag"
@@ -2296,7 +2341,7 @@ msgstr "Save tunnel"
 msgid "Saved tunnels to review"
 msgstr "Saved tunnels to review"
 
-#: src/settings/settings_devslot_fieldset.tsx:45
+#: src/settings/settings_devslot_fieldset.tsx:46
 msgid "Saved tunnels whose port is no longer listed"
 msgstr "Saved tunnels whose port is no longer listed"
 
@@ -2466,9 +2511,13 @@ msgstr "Settings: Secrets"
 msgid "Settings: Standby"
 msgstr "Settings: Standby"
 
-#: src/devslot_link/use_open_devslot_instance.ts:125
+#: src/devslot_link/use_open_devslot_instance.ts:126
 msgid "Several instances of {ambiguousHost} end with {code}. Use the full link of the one you want:"
 msgstr "Several instances of {ambiguousHost} end with {code}. Use the full link of the one you want:"
+
+#: src/devslot_link/devslot_link_confirm_content.tsx:87
+msgid "Several links to {host} arrived in a short time, so this one needs your answer."
+msgstr "Several links to {host} arrived in a short time, so this one needs your answer."
 
 #: src/prompts/host_key_prompt_content.tsx:55
 msgid "SHA-256 fingerprint"
@@ -2503,7 +2552,8 @@ msgstr "SOCKS proxy on port {listenPort} via {host}"
 msgid "SOCKS proxy on this computer"
 msgstr "SOCKS proxy on this computer"
 
-#: src/devslot_link/use_open_devslot_instance.ts:90
+#: src/devslot_link/report_trusted_devslot_opening.ts:22
+#: src/devslot_link/use_open_devslot_instance.ts:91
 msgid "Some ports are not up:"
 msgstr "Some ports are not up:"
 
@@ -2597,6 +2647,10 @@ msgstr "Stop {endpointLabel}"
 #: src/tunnels/list/tunnel_menu_items.tsx:68
 msgid "Stop and remove"
 msgstr "Stop and remove"
+
+#: src/devslot_link/report_trusted_devslot_opening.ts:88
+msgid "Stop and remove the tunnels opened for {instance} on {host}"
+msgstr "Stop and remove the tunnels opened for {instance} on {host}"
 
 #: src/updates/use_install_update.ts:29
 msgid "Stop everything and install"
@@ -2763,7 +2817,7 @@ msgstr "Temporary tunnel {label} stopped and removed"
 msgid "Temporary tunnel…"
 msgstr "Temporary tunnel…"
 
-#: src/settings/settings_devslot_fieldset.tsx:39
+#: src/settings/settings_devslot_fieldset.tsx:40
 msgid "The \"Keep these tunnels\" switch of the devslot import starts on. A host can override it in the configuration file."
 msgstr "The \"Keep these tunnels\" switch of the devslot import starts on. A host can override it in the configuration file."
 
@@ -3084,7 +3138,7 @@ msgstr "Tunneler can start VcXsrv or Xming when it is installed (Windows)."
 msgid "Tunneler keeps running when you close this window. To reopen it, run “tunneler” again. On GNOME, install the “AppIndicator and KStatusNotifierItem Support” extension to show the icon."
 msgstr "Tunneler keeps running when you close this window. To reopen it, run “tunneler” again. On GNOME, install the “AppIndicator and KStatusNotifierItem Support” extension to show the icon."
 
-#: src/devslot_link/devslot_link_confirm_content.tsx:64
+#: src/devslot_link/devslot_link_confirm_content.tsx:68
 msgid "Tunneler will connect to the host over SSH, run <0>ds ls --json</0>, start tunnels for the web ports of the instance (temporary, unless your devslot setting saves them) and open the application in your browser."
 msgstr "Tunneler will connect to the host over SSH, run <0>ds ls --json</0>, start tunnels for the web ports of the instance (temporary, unless your devslot setting saves them) and open the application in your browser."
 
@@ -3261,3 +3315,7 @@ msgstr "Yes"
 #: src/updates/describe_manual_update_check.ts:15
 msgid "You have the latest version"
 msgstr "You have the latest version"
+
+#: src/devslot_link/devslot_link_confirm_content.tsx:92
+msgid "Your tunnels listen beyond this computer, so a link is never opened without asking."
+msgstr "Your tunnels listen beyond this computer, so a link is never opened without asking."

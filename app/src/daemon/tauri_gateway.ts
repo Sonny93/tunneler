@@ -73,6 +73,10 @@ export function createTauriGateway(): DaemonGateway {
 		resyncDevslot: (host, tunnels) => call('resync_devslot', { host, tunnels }),
 		devslotUp: (host, instance, open) =>
 			call('devslot_up', { host, instance, open }),
+		openDevslotLink: (host, instance) =>
+			call('open_devslot_link', { host, instance }),
+		trustDevslotHost: (host) => call('trust_devslot_host', { host }),
+		untrustDevslotHost: (host) => call('untrust_devslot_host', { host }),
 		takeLaunchLink: () => call('take_launch_link'),
 		openTunnel: (id, opener) => call('open_tunnel', { id, with: opener }),
 		adoptExternal: (id) => call('adopt_external', { id }),

@@ -75,6 +75,9 @@ pub struct DevslotUp {
     pub removed: Vec<DevslotRemovedRoute>,
     /// How many stale tunnels were kept for the user to decide.
     pub needs_review: usize,
+    /// Every tunnel this call created, ready or not: the ones to remove to
+    /// undo it. Tunnels that already existed are never in it.
+    pub created: Vec<TunnelId>,
     /// The tunnel of the application port, when it is up: the one to open.
     pub app_tunnel: Option<TunnelId>,
     /// The URL of the application, as the host lists it.

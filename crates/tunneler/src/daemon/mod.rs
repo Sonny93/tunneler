@@ -7,6 +7,7 @@
 
 mod config_transfer_mapping;
 mod console;
+mod devslot_link_limiter;
 mod devslot_mapping;
 mod display_language;
 mod error;

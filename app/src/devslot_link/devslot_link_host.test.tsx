@@ -494,11 +494,112 @@ describe('useDevslotLinkListener', () => {
 			})
 		);
 
-		expect(getShownToasts()).toEqual([
-			expect.objectContaining({
-				message: 'A Tunneler link is already waiting for your answer',
-			}),
-		]);
+		await waitFor(() =>
+			expect(getShownToasts()).toEqual([
+				expect.objectContaining({
+					message: 'A Tunneler link is already waiting for your answer',
+				}),
+			])
+		);
 		expect(screen.getByRole('alertdialog')).toHaveTextContent('web-shop-098a');
+	});
+});
+
+describe('trusted hosts', () => {
+	it('should open a trusted host at once with one toast that can undo it', async () => {
+		const gateway = createFakeGateway();
+		gateway.openDevslotLink.mockResolvedValue({
+			kind: 'opened',
+			result: buildDevslotUpResult({ createdTunnelIds: ['t-1', 't-2'] }),
+		});
+		renderHost(gateway);
+		await waitFor(() => expect(gateway.onEvent).toHaveBeenCalled());
+
+		act(() =>
+			gateway.emit({ event: 'show.requested', data: { link: VALID_LINK } })
+		);
+
+		await waitFor(() => expect(getShownToasts()).toHaveLength(1));
+		expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+		expect(gateway.devslotUp).not.toHaveBeenCalled();
+		expect(getShownToasts()[0]?.action?.label).toBe(
+			'Stop and remove the tunnels opened for web-shop-098a on vega'
+		);
+	});
+
+	it('should delete only the tunnels the link created when the toast action runs', async () => {
+		const gateway = createFakeGateway();
+		gateway.openDevslotLink.mockResolvedValue({
+			kind: 'opened',
+			result: buildDevslotUpResult({ createdTunnelIds: ['t-1', 't-2'] }),
+		});
+		renderHost(gateway);
+		await waitFor(() => expect(gateway.onEvent).toHaveBeenCalled());
+		act(() =>
+			gateway.emit({ event: 'show.requested', data: { link: VALID_LINK } })
+		);
+		await waitFor(() => expect(getShownToasts()).toHaveLength(1));
+
+		getShownToasts()[0]?.action?.onClick();
+
+		await waitFor(() =>
+			expect(gateway.deleteTunnel.mock.calls).toEqual([['t-1'], ['t-2']])
+		);
+	});
+
+	it.each(['rateLimited', 'notLoopback'] as const)(
+		'should show the dialog without the trust checkbox when the reason is %s',
+		async (reason) => {
+			const gateway = createFakeGateway();
+			gateway.openDevslotLink.mockResolvedValue({
+				kind: 'needsConfirmation',
+				reason,
+			});
+			renderHost(gateway);
+			await waitFor(() => expect(gateway.onEvent).toHaveBeenCalled());
+
+			act(() =>
+				gateway.emit({ event: 'show.requested', data: { link: VALID_LINK } })
+			);
+
+			await screen.findByRole('alertdialog');
+			expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+		}
+	);
+
+	it('should trust the host before opening when the box is checked', async () => {
+		const user = userEvent.setup();
+		const { gateway } = renderHost();
+		offer(VALID_LINK);
+		const checkbox = await screen.findByRole('checkbox', {
+			name: /Open the links to vega without asking/,
+		});
+		expect(checkbox).not.toBeChecked();
+
+		await user.click(checkbox);
+		await user.click(screen.getByRole('button', { name: /^Open/ }));
+
+		await waitFor(() => expect(gateway.devslotUp).toHaveBeenCalled());
+		expect(gateway.trustDevslotHost).toHaveBeenCalledWith('vega');
+	});
+
+	it('should not trust the host when the box stays unchecked', async () => {
+		const user = userEvent.setup();
+		const { gateway } = renderHost();
+		offer(VALID_LINK);
+
+		await user.click(await screen.findByRole('button', { name: /^Open/ }));
+
+		await waitFor(() => expect(gateway.devslotUp).toHaveBeenCalled());
+		expect(gateway.trustDevslotHost).not.toHaveBeenCalled();
+	});
+
+	it('should have no accessibility violation with the checkbox', async () => {
+		const { container } = renderHost();
+		offer(VALID_LINK);
+		await screen.findByRole('checkbox');
+
+		expect(await axe(document.body)).toHaveNoViolations();
+		expect(container).toBeDefined();
 	});
 });

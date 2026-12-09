@@ -47,9 +47,15 @@ The tunnels are temporary or saved following `devslot_persist`, like in the "Imp
 
 ### The link
 
-Clicking a `tunneler://devslot/<host>/<instance>` link opens Tunneler, which always shows a confirmation naming the host and the instance before it makes any SSH connection. Any web page can point to a link of this kind, so the confirmation is what keeps a page from opening connections from your computer. A link that does not follow the format, or whose host is not an alias of your `ssh_config`, shows an error and nothing else happens. "Open" only responds one second after the confirmation appears or the window comes back to the front, so a click meant for the page that sent the link cannot land on it. While a confirmation is shown, a new link is ignored: answer the first one.
+Clicking a `tunneler://devslot/<host>/<instance>` link opens Tunneler, which shows a confirmation naming the host and the instance before it makes any SSH connection (see [Trusting a host](#trusting-a-host) for the one exception). Any web page can point to a link of this kind, so the confirmation is what keeps a page from opening connections from your computer. A link that does not follow the format, or whose host is not an alias of your `ssh_config`, shows an error and nothing else happens. "Open" only responds one second after the confirmation appears or the window comes back to the front, so a click meant for the page that sent the link cannot land on it. While a confirmation is shown, a new link is ignored: answer the first one.
 
 A browser usually asks before it hands a link to another application. A terminal may not make `tunneler://` links clickable: the command is the path that always works.
+
+#### Trusting a host
+
+The confirmation has a checkbox, never checked by default: "Open the links to `host` without asking, wherever they come from". Check it and answer "Open": from then on the links to that host open at once, with a toast that says what was done and offers "Stop and remove the tunnels opened for `instance` on `host`" (it deletes only the tunnels that link created; the ones that already existed stay). Any website can then open the instances of that host, so only do it for a host you control. Remove it in Settings, General, "Hosts that open links without asking": the removal is immediate.
+
+Even for a trusted host, Tunneler asks again when more than 3 links arrive in 60 seconds, or when your default listen address is not loopback. A link opened without asking never deletes a saved stale tunnel: it stays in the review list. A trusted host that is no longer in your `ssh_config` gets the "unknown host" explanation.
 
 The link works when the program registered the `tunneler` scheme with your system:
 

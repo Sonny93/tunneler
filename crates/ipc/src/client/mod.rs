@@ -20,16 +20,16 @@ use crate::protocol::{
     ConfigImportApplyParams, ConfigImportParams, ConfigImportPlanDto, ConfigImportReportDto,
     CredentialAnswer, CredentialResponseParams, DaemonPathsResult, DeleteTagResult,
     DevslotDiscoveryDto, DevslotHostName, DevslotInstanceRefDto, DevslotLinkDto,
-    DevslotResyncParams, DevslotResyncResultDto, DevslotResyncTunnelDto, DevslotUpParams,
-    DevslotUpResultDto, EventMessage, ForgetSecretsResult, Hello, HostKeyDecisionDto,
-    HostKeyResponseParams, HostParams, HostsResult, ImportClassifyParams, ImportClassifyResult,
-    ImportPreviewDto, ImportRouteDto, ImportScriptParams, LogEntryDto, LogsResult,
-    OpenTunnelParams, OpenTunnelResult, OpenerSpecDto, OpenersResult, PreviewSoundParams,
-    ProcessParams, QuitParams, RememberDto, RenameTagResult, Request, RequestEnvelope,
-    ResolvedHostDto, SettingsDto, SettingsUpdateParams, SnapshotDto, SoundEventDto,
-    StandbySoundDto, TagParams, TagRenameParams, TargetHealthDto, TemporaryTunnelSpecDto,
-    TunnelDefinitionDto, TunnelDto, TunnelIdParams, TunnelSpecDto, UiClaimParams, UiClaimResult,
-    X11HostParams, X11LaunchParams, X11ProbeDto, encode_line,
+    DevslotOpenLinkParams, DevslotOpenLinkResultDto, DevslotResyncParams, DevslotResyncResultDto,
+    DevslotResyncTunnelDto, DevslotTrustParams, DevslotUpParams, DevslotUpResultDto, EventMessage,
+    ForgetSecretsResult, Hello, HostKeyDecisionDto, HostKeyResponseParams, HostParams, HostsResult,
+    ImportClassifyParams, ImportClassifyResult, ImportPreviewDto, ImportRouteDto,
+    ImportScriptParams, LogEntryDto, LogsResult, OpenTunnelParams, OpenTunnelResult, OpenerSpecDto,
+    OpenersResult, PreviewSoundParams, ProcessParams, QuitParams, RememberDto, RenameTagResult,
+    Request, RequestEnvelope, ResolvedHostDto, SettingsDto, SettingsUpdateParams, SnapshotDto,
+    SoundEventDto, StandbySoundDto, TagParams, TagRenameParams, TargetHealthDto,
+    TemporaryTunnelSpecDto, TunnelDefinitionDto, TunnelDto, TunnelIdParams, TunnelSpecDto,
+    UiClaimParams, UiClaimResult, X11HostParams, X11LaunchParams, X11ProbeDto, encode_line,
 };
 use connection::{read_handshake_answer, run_reader};
 use pending::PendingCalls;
@@ -331,6 +331,47 @@ impl IpcClient {
             open,
         }))
         .await
+    }
+
+    /// Opens the instance of a link nobody confirmed when the daemon may
+    /// decide alone, else tells why it did not.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the call fails; see [`ClientError`]. The daemon answers
+    /// `not_found` for an unknown alias, and the errors of
+    /// [`devslot_up`](Self::devslot_up) when the opening fails.
+    pub async fn devslot_open_link(
+        &self,
+        host: DevslotHostName,
+        instance: DevslotInstanceRefDto,
+    ) -> Result<DevslotOpenLinkResultDto, ClientError> {
+        self.call(Request::DevslotOpenLink(DevslotOpenLinkParams {
+            host,
+            instance,
+        }))
+        .await
+    }
+
+    /// Trusts a host: its links open without a confirmation.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the call fails; see [`ClientError`]. The daemon answers
+    /// `not_found` for an unknown alias.
+    pub async fn devslot_trust_host(&self, host: DevslotHostName) -> Result<(), ClientError> {
+        self.call_without_result(Request::DevslotTrustHost(DevslotTrustParams { host }))
+            .await
+    }
+
+    /// Stops trusting a host.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the call fails; see [`ClientError`].
+    pub async fn devslot_untrust_host(&self, host: DevslotHostName) -> Result<(), ClientError> {
+        self.call_without_result(Request::DevslotUntrustHost(DevslotTrustParams { host }))
+            .await
     }
 
     /// Lists the forwards declared in the daemon user's `ssh_config`.

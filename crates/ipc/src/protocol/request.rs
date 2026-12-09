@@ -6,7 +6,9 @@ use crate::protocol::config_transfer::{
     MAX_IMPORT_CLASSIFY_CANDIDATES,
 };
 use crate::protocol::devslot::DevslotResyncParams;
-use crate::protocol::devslot_up::{DevslotLinkDto, DevslotUpParams};
+use crate::protocol::devslot_up::{
+    DevslotLinkDto, DevslotOpenLinkParams, DevslotTrustParams, DevslotUpParams,
+};
 use crate::protocol::dto::{
     HostKeyDecisionDto, OpenerSpecDto, RememberDto, SettingsDto, SoundEventDto, StandbySoundDto,
     TemporaryTunnelSpecDto, TunnelDefinitionDto, TunnelSpecDto,
@@ -23,7 +25,7 @@ const PARAMS_KEY: &str = "params";
 pub const MAX_IMPORT_SCRIPT_BYTES: usize = 256 * 1024;
 
 /// Every method name the protocol defines, as it appears on the wire.
-pub const METHOD_NAMES: [&str; 48] = [
+pub const METHOD_NAMES: [&str; 51] = [
     "hello",
     "state.snapshot",
     "tunnel.create",
@@ -72,6 +74,9 @@ pub const METHOD_NAMES: [&str; 48] = [
     "devslot.discover",
     "devslot.resync",
     "devslot.up",
+    "devslot.open_link",
+    "devslot.trust_host",
+    "devslot.untrust_host",
 ];
 
 /// The parameters of the methods that address one tunnel.
@@ -435,6 +440,25 @@ pub enum Request {
     /// cannot be tunneled or opened is reported in the result, not as an error.
     #[serde(rename = "devslot.up")]
     DevslotUp(DevslotUpParams),
+    /// Opens the instance of a `tunneler://` link without asking, when the
+    /// daemon may decide alone: the host is in the `ssh_config`, the user
+    /// trusts it, it has not had three automatic openings in the last 60
+    /// seconds and the tunnels would listen on this computer only. Opens
+    /// like `devslot.up` with the browser, except that it never removes a
+    /// saved tunnel. Otherwise connects to nothing and answers
+    /// `needsConfirmation` with the reason. Every attempt counts against
+    /// the limit, failed ones included. Answers `not_found` when the alias is
+    /// unknown and the errors of `devslot.up` when the opening fails.
+    #[serde(rename = "devslot.open_link")]
+    DevslotOpenLink(DevslotOpenLinkParams),
+    /// Trusts a host: its links open without a confirmation. Does nothing
+    /// when it is already trusted. Answers `not_found` when the alias is
+    /// not in the `ssh_config`.
+    #[serde(rename = "devslot.trust_host")]
+    DevslotTrustHost(DevslotTrustParams),
+    /// Stops trusting a host. Does nothing when it was not trusted.
+    #[serde(rename = "devslot.untrust_host")]
+    DevslotUntrustHost(DevslotTrustParams),
 }
 
 /// A [`Request`] and the identifier its response will carry.

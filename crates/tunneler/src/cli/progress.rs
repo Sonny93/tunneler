@@ -219,6 +219,7 @@ mod tests {
             x11_anchors: Vec::new(),
             x11_launchers: Vec::new(),
             x11_host_displays: BTreeMap::new(),
+            devslot_trusted_hosts: Vec::new(),
             openers: Vec::new(),
             tunnels,
             settings: SettingsDto {

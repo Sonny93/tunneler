@@ -202,6 +202,7 @@ mod tests {
             failed: Vec::new(),
             removed: Vec::new(),
             needs_review: 0,
+            created_tunnel_ids: Vec::new(),
             app_url: None,
             app_port_shared: false,
             app_not_answering: false,

@@ -14,9 +14,13 @@ export function spyOnToasts(): void {
 function getCalls(tone: ToastTone): readonly ToastCall[] {
 	// oxlint-disable-next-line typescript/unbound-method -- only the mock metadata is read, the method is never called
 	const spy: MockInstance = vi.mocked(toast[tone]);
-	return spy.mock.calls.map(([message], index) => ({
+	return spy.mock.calls.map(([message, options], index) => ({
 		order: spy.mock.invocationCallOrder[index] ?? 0,
-		draft: { tone, message: String(message) },
+		draft: {
+			tone,
+			message: String(message),
+			...options,
+		},
 	}));
 }
 
